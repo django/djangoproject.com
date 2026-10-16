@@ -49,12 +49,18 @@ PLANS = [
             "For organizations ready to make a lasting investment in Django's future."
         ),
         "overview_highlights": [
+            _(
+                "Public acknowledgment of your sponsorship by Fellows, "
+                "including at events"
+            ),
             _("Quarterly meetings with a Sponsored Fellow"),
-            _("Recognition from Fellows, including at events"),
         ],
         "detail_highlights": [
+            _(
+                "Public acknowledgment of your sponsorship by Fellows, "
+                "including at events"
+            ),
             _("Quarterly meetings with a Sponsored Fellow"),
-            _("Recognition from Fellows, including at events"),
             _("Recognition in release notes and the website footer"),
         ],
         "benefit_groups": [
