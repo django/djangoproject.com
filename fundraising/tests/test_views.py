@@ -37,9 +37,10 @@ class TestIndex(ReleaseMixin, TestCase):
     @patch("fundraising.templatetags.fundraising_extras.GOAL_AMOUNT", 123456)
     def test_footnote_explains_running_total_and_goal(self):
         response = self.client.get(reverse("fundraising:index"))
-        self.assertContains(
-            response, "are listed under Leaders, with your logo, for 365 days."
-        )
+        # The Leaders level is explained further down the page, so the footnote
+        # doesn't repeat it.
+        self.assertNotContains(response, "Your logo will be visible below")
+        self.assertNotContains(response, "are listed under Leaders")
         self.assertContains(
             response,
             "The running total includes donations made through this website and "
