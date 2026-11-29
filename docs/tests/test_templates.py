@@ -1,4 +1,3 @@
-import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -29,20 +28,20 @@ class TemplateTagTests(TestCase):
     def test_get_all_doc_versions(self):
         tmp_docs_build_root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp_docs_build_root)
-        os.makedirs(
+        (
             tmp_docs_build_root
             / settings.DEFAULT_LANGUAGE_CODE
             / "1.8"
             / "_built"
             / "json"
-        )
-        os.makedirs(
+        ).mkdir(parents=True)
+        (
             tmp_docs_build_root
             / settings.DEFAULT_LANGUAGE_CODE
             / "1.11"
             / "_built"
             / "json"
-        )
+        ).mkdir(parents=True)
         with self.settings(DOCS_BUILD_ROOT=tmp_docs_build_root):
             self.assertEqual(get_all_doc_versions({}), ["1.8", "1.11", "dev"])
 

@@ -7,6 +7,8 @@ select = [
     # https://docs.astral.sh/ruff/rules/#isort-i
     # https://pycqa.github.io/isort/
     "I",
+    # https://docs.astral.sh/ruff/rules/#flake8-use-pathlib-pth
+    "PTH",
 ]
 
 [lint.isort]
