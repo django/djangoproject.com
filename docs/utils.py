@@ -31,9 +31,21 @@ def get_doc_root(lang, version, builder="json"):
     return settings.DOCS_BUILD_ROOT / lang / version / "_built" / builder
 
 
+def path_exists(path):
+    """
+    Return whether path exists, treating paths the OS refuses to stat (such as
+    names longer than the filesystem allows) as nonexistent instead of raising
+    OSError.
+    """
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
 def get_doc_root_or_404(lang, version, builder="json"):
     docroot = get_doc_root(lang, version, builder)
-    if not docroot.exists():
+    if not path_exists(docroot):
         raise Http404(str(docroot))
     return docroot
 
@@ -45,15 +57,12 @@ def get_doc_path(docroot, subpath):
     except AttributeError:
         bits = []
     doc = docroot / Path(*bits)
-    try:
-        if doc.exists():
-            return doc
-    except NotADirectoryError:
-        pass  # we get here if doc + subpath (without /index.fjson) is a file
+    if path_exists(doc):
+        return doc
 
     bits = bits[:-2] + ["%s.fjson" % bits[-2]]
     doc = docroot / Path(*bits)
-    if doc.exists():
+    if path_exists(doc):
         return doc
 
     return None
