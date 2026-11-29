@@ -1,3 +1,4 @@
+import decimal
 import json
 import os
 import random
@@ -17,7 +18,7 @@ from django_hosts.resolvers import reverse as django_hosts_reverse
 from djangoproject.tests import ReleaseMixin, patch_captcha
 from members.models import CorporateMember, Invoice
 
-from ..models import DjangoHero, Donation
+from ..models import DjangoHero, Donation, Payment
 from .utils import ImageFileFactory, TemporaryMediaRootMixin
 
 
@@ -503,16 +504,7 @@ def _stripe_signature_header(data):
     return f"t={timestamp},v1={signature}"
 
 
-class TestWebhooks(ReleaseMixin, TestCase):
-    def setUp(self):
-        self.hero = DjangoHero.objects.create(email="hero@djangoproject.com")
-        self.donation = Donation.objects.create(
-            donor=self.hero,
-            interval="monthly",
-            stripe_customer_id="cus_3MXPY5pvYMWTBf",
-            stripe_subscription_id="sub_3MXPaZGXvVZSrS",
-        )
-
+class WebhookTestMixin:
     def stripe_data(self, filename):
         file_path = settings.BASE_DIR / f"fundraising/test_data/{filename}.json"
         with file_path.open() as f:
@@ -526,6 +518,17 @@ class TestWebhooks(ReleaseMixin, TestCase):
             headers={
                 "stripe-signature": _stripe_signature_header(data),
             },
+        )
+
+
+class TestWebhooks(WebhookTestMixin, ReleaseMixin, TestCase):
+    def setUp(self):
+        self.hero = DjangoHero.objects.create(email="hero@djangoproject.com")
+        self.donation = Donation.objects.create(
+            donor=self.hero,
+            interval="monthly",
+            stripe_customer_id="cus_3MXPY5pvYMWTBf",
+            stripe_subscription_id="sub_3MXPaZGXvVZSrS",
         )
 
     def test_record_payment(self):
@@ -591,3 +594,136 @@ class TestWebhooks(ReleaseMixin, TestCase):
         data["type"] = "unknown"
         response = self.post_event(data)
         self.assertEqual(response.status_code, 422)
+
+    def test_record_payment_already_recorded(self):
+        """A retried invoice webhook doesn't record the payment twice."""
+        data = self.stripe_data("invoice_succeeded")
+        self.post_event(data)
+        response = self.post_event(data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.donation.payment_set.count(), 1)
+
+    def test_record_payment_unknown_subscription(self):
+        data = self.stripe_data("invoice_succeeded")
+        data["data"]["object"]["subscription"] = "sub_unknown"
+        response = self.post_event(data)
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Payment.objects.count(), 0)
+
+
+@patch("stripe.PaymentIntent.retrieve")
+@patch("stripe.Subscription.retrieve")
+@patch("stripe.Customer.retrieve")
+class TestCheckoutSessionCompletedWebhook(WebhookTestMixin, ReleaseMixin, TestCase):
+    """
+    Tests for the checkout.session.completed webhook, which records a new
+    donation once the donor completes the Stripe Checkout page.
+    """
+
+    def mock_stripe(
+        self,
+        retrieve_customer,
+        retrieve_subscription,
+        retrieve_payment_intent,
+        customer_id,
+        interval="month",
+        interval_count=1,
+    ):
+        retrieve_customer.return_value = stripe.Customer.construct_from(
+            {"id": customer_id, "email": "new-hero@djangoproject.com"}, "sk_test"
+        )
+        retrieve_subscription.return_value = stripe.Subscription.construct_from(
+            {
+                "id": "sub_1QfQclCpcd8gLsYQrecurring",
+                "items": {
+                    "object": "list",
+                    "data": [
+                        {
+                            "price": {
+                                "recurring": {
+                                    "interval": interval,
+                                    "interval_count": interval_count,
+                                }
+                            }
+                        }
+                    ],
+                },
+            },
+            "sk_test",
+        )
+        retrieve_payment_intent.return_value = stripe.PaymentIntent.construct_from(
+            {"id": "pi_3QfQbkCpcd8gLsYQ0oneTime", "latest_charge": "ch_oneTime"},
+            "sk_test",
+        )
+
+    def test_one_time_donation(self, *mocks):
+        self.mock_stripe(*mocks, customer_id="cus_RYnewDonor0001")
+        response = self.post_event(
+            self.stripe_data("checkout_session_completed_payment")
+        )
+        self.assertEqual(response.status_code, 204)
+        hero = DjangoHero.objects.get(stripe_customer_id="cus_RYnewDonor0001")
+        self.assertEqual(hero.email, "new-hero@djangoproject.com")
+        donation = hero.donation_set.get()
+        self.assertEqual(donation.interval, "onetime")
+        self.assertEqual(donation.subscription_amount, decimal.Decimal("50.00"))
+        self.assertEqual(donation.receipt_email, "new-hero@djangoproject.com")
+        self.assertEqual(donation.stripe_subscription_id, "")
+        payment = donation.payment_set.get()
+        self.assertEqual(payment.amount, decimal.Decimal("50.00"))
+        self.assertEqual(payment.stripe_charge_id, "ch_oneTime")
+        retrieve_customer, retrieve_subscription, retrieve_payment_intent = mocks
+        retrieve_subscription.assert_not_called()
+        retrieve_payment_intent.assert_called_once_with("pi_3QfQbkCpcd8gLsYQ0oneTime")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["new-hero@djangoproject.com"])
+
+    def test_recurring_donation(self, *mocks):
+        for interval, interval_count, expected in [
+            ("month", 1, "monthly"),
+            ("month", 3, "quarterly"),
+            ("year", 1, "yearly"),
+        ]:
+            with self.subTest(interval=interval, interval_count=interval_count):
+                Donation.objects.filter(
+                    stripe_customer_id="cus_RYnewDonor0002"
+                ).delete()
+                mail.outbox = []
+                self.mock_stripe(
+                    *mocks,
+                    customer_id="cus_RYnewDonor0002",
+                    interval=interval,
+                    interval_count=interval_count,
+                )
+                response = self.post_event(
+                    self.stripe_data("checkout_session_completed_subscription")
+                )
+                self.assertEqual(response.status_code, 204)
+                donation = Donation.objects.get(stripe_customer_id="cus_RYnewDonor0002")
+                self.assertEqual(donation.interval, expected)
+                self.assertEqual(donation.subscription_amount, decimal.Decimal("25.00"))
+                self.assertEqual(
+                    donation.stripe_subscription_id, "sub_1QfQclCpcd8gLsYQrecurring"
+                )
+                # The payment is recorded by the invoice.payment_succeeded webhook.
+                self.assertEqual(donation.payment_set.count(), 0)
+                self.assertEqual(len(mail.outbox), 1)
+        retrieve_payment_intent = mocks[2]
+        retrieve_payment_intent.assert_not_called()
+
+    def test_existing_hero(self, *mocks):
+        """A returning donor's DjangoHero is reused, not duplicated."""
+        self.mock_stripe(*mocks, customer_id="cus_RYnewDonor0001")
+        hero = DjangoHero.objects.create(
+            email="hero-before@djangoproject.com",
+            stripe_customer_id="cus_RYnewDonor0001",
+        )
+        response = self.post_event(
+            self.stripe_data("checkout_session_completed_payment")
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(
+            DjangoHero.objects.filter(stripe_customer_id="cus_RYnewDonor0001").count(),
+            1,
+        )
+        self.assertEqual(hero.donation_set.count(), 1)
