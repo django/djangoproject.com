@@ -1,5 +1,7 @@
 import datetime
+from email.utils import parsedate_to_datetime
 from operator import attrgetter
+from xml.etree import ElementTree
 
 import requests_mock
 from django.conf import settings
@@ -8,6 +10,7 @@ from django.core import mail
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django_push.subscriber.models import Subscription
 
 from docs.models import DocumentRelease
 from releases.models import Release
@@ -176,6 +179,62 @@ class AggregatorTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertFalse(models.Feed.objects.filter(id=feed.id).exists())
+
+
+ATOM_FEED = """<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example blog</title>
+  <entry>
+    <title>Updated in UTC</title>
+    <id>https://example.com/utc/</id>
+    <link href="https://example.com/utc/"/>
+    <updated>2014-09-28T21:53:00Z</updated>
+  </entry>
+  <entry>
+    <title>Published in Paris</title>
+    <id>https://example.com/paris/</id>
+    <link href="https://example.com/paris/"/>
+    <published>2025-07-01T10:00:00+02:00</published>
+  </entry>
+</feed>
+"""
+
+
+class FeedItemDateTests(TestCase):
+    def test_feed_pubdate_matches_source_entry_time(self):
+        feed = models.Feed.objects.create(
+            title="Example blog",
+            feed_url="https://example.com/feed/",
+            public_url="https://example.com/",
+            approval_status=models.APPROVED_FEED,
+            feed_type=models.FeedType.objects.create(name="Blogs", slug="blogs"),
+        )
+        subscription, _ = Subscription.objects.update_or_create(
+            hub=settings.PUSH_HUB, topic=feed.feed_url, defaults={"secret": ""}
+        )
+
+        self.client.post(
+            reverse("subscriber_callback", args=[subscription.pk]),
+            ATOM_FEED,
+            content_type="application/atom+xml",
+        )
+
+        response = self.client.get(reverse("aggregator-firehose-feed"))
+        pub_dates = {
+            item.findtext("guid"): parsedate_to_datetime(item.findtext("pubDate"))
+            for item in ElementTree.fromstring(response.content).iter("item")
+        }
+        self.assertEqual(
+            pub_dates,
+            {
+                "https://example.com/utc/": datetime.datetime(
+                    2014, 9, 28, 21, 53, tzinfo=datetime.UTC
+                ),
+                "https://example.com/paris/": datetime.datetime(
+                    2025, 7, 1, 8, 0, tzinfo=datetime.UTC
+                ),
+            },
+        )
 
 
 class TestForms(SimpleTestCase):
