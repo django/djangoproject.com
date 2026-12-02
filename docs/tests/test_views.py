@@ -1,9 +1,11 @@
+import tempfile
 from http import HTTPStatus
 from operator import attrgetter
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.sites.models import Site
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse, set_urlconf
 from django.utils.translation import activate, gettext as _
 from django_hosts.resolvers import reverse as reverse_with_host
@@ -298,6 +300,44 @@ class SearchFormTestCase(TestCase):
                     html=True,
                 )
                 self.assertContains(response, expected_code_links, html=True)
+
+
+class LongPathTests(TestCase):
+    """
+    Requests for paths longer than the filesystem allows return 404, not 500.
+    """
+
+    fixtures = ["doc_test_fixtures"]
+
+    @classmethod
+    def tearDownClass(cls):
+        # cleanup URLconfs changed by django-hosts
+        set_urlconf(None)
+        super().tearDownClass()
+
+    def setUp(self):
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        root = Path(tmpdir.name)
+        (root / "en" / "dev" / "_built" / "json").mkdir(parents=True)
+        settings_override = override_settings(DOCS_BUILD_ROOT=root)
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+    def test_long_document_path(self):
+        response = self.client.get(
+            f"/en/dev/{'a' * 300}/",
+            headers={"host": "docs.djangoproject.localhost:8000"},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_long_version(self):
+        for url in [f"/en/{'1' * 300}/", f"/en/{'1' * 300}/topics/"]:
+            with self.subTest(url=url):
+                response = self.client.get(
+                    url, headers={"host": "docs.djangoproject.localhost:8000"}
+                )
+                self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
 
 class SitemapTests(TestCase):
