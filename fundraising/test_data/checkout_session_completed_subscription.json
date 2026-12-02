@@ -1,0 +1,24 @@
+{
+  "id": "evt_1QfQcnCpcd8gLsYQhZ4c2Sub",
+  "object": "event",
+  "created": 1736430100,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": {"id": null, "idempotency_key": null},
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_b1recurringDonation",
+      "object": "checkout.session",
+      "amount_subtotal": 2500,
+      "amount_total": 2500,
+      "currency": "usd",
+      "customer": "cus_RYnewDonor0002",
+      "mode": "subscription",
+      "payment_intent": null,
+      "payment_status": "paid",
+      "status": "complete",
+      "subscription": "sub_1QfQclCpcd8gLsYQrecurring"
+    }
+  }
+}

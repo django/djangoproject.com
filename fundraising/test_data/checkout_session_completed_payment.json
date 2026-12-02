@@ -1,0 +1,24 @@
+{
+  "id": "evt_1QfQbmCpcd8gLsYQ7S0cmlHw",
+  "object": "event",
+  "created": 1736430000,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": {"id": null, "idempotency_key": null},
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_a1oneTimeDonation",
+      "object": "checkout.session",
+      "amount_subtotal": 5000,
+      "amount_total": 5000,
+      "currency": "usd",
+      "customer": "cus_RYnewDonor0001",
+      "mode": "payment",
+      "payment_intent": "pi_3QfQbkCpcd8gLsYQ0oneTime",
+      "payment_status": "paid",
+      "status": "complete",
+      "subscription": null
+    }
+  }
+}
