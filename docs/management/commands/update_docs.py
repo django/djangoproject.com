@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 
 from django.conf import settings
 from django.core.management import BaseCommand, call_command
@@ -217,7 +218,7 @@ class Command(BaseCommand):
             remote = "origin"
             branch_with_remote = f"{remote}/{branch}"
             try:
-                cwd = os.getcwd()
+                cwd = Path.cwd()
                 os.chdir(str(destdir))
                 # Git writes all output to stderr, so redirect it to stdout for
                 # logging (so we don't get emailed with all Git output).
