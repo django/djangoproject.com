@@ -964,13 +964,23 @@ class ReleaseAdminFormTestCase(TestCase):
     def test_artifact_name_validation_with_full_path(self):
         release = Release(
             version="1.0",
-            checksum="checksu.txt",
+            checksum="Django-1.0.checksum.txt.asc",
             tarball="releases/1.0/django-1.0.tar.gz",
         )
         try:
             release.full_clean()
         except ValidationError as e:
             self.fail(f"Unexpected validation error {e}")
+
+    def test_artifact_name_checksum_file(self):
+        release = Release(
+            version="1.0",
+            checksum="Django-6.0.checksum.txt.asc",
+            tarball="releases/1.0/django-1.0.tar.gz",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            release.full_clean()
+        self.assertEqual(list(cm.exception.error_dict), ["checksum"])
 
     def test_artifact_file_inputs_have_extension_hint(self):
         form = self.form_class(auto_id=None)  # auto_id=None makes testing easier
@@ -992,7 +1002,7 @@ class ReleaseAdminFormTestCase(TestCase):
             # The content of the files doesn't matter
             "tarball": ContentFile(b".", name="django-1.2.3.tar.gz"),
             "wheel": ContentFile(b".", name="django-1.2.3-py3-none-any.whl"),
-            "checksum": ContentFile(b".", name="some-random-name.checksum.txt"),
+            "checksum": ContentFile(b".", name="django-1.2.3.checksum.txt.asc"),
         }
         form = self.form_class(data=data, files=files)
         self.assertTrue(form.is_valid(), form.errors.as_json())
