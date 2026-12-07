@@ -463,6 +463,11 @@ header {
     .container {
         display: flex;
         align-items: center;
+
+        // Keep the desktop header on one row; the search shrinks to make room.
+        @include respond-min(1280px) {
+            flex-wrap: nowrap;
+        }
     }
 
     .meta {
@@ -489,6 +494,7 @@ header {
         background: url(../img/logo-dj.svg) center center no-repeat;
         color: var(--white-color);
         display: block;
+        flex-shrink: 0;
         font-weight: 700;
         margin: 10px 4px;
         overflow: hidden;
@@ -525,6 +531,10 @@ header {
         @include respond-min(1280px) {
             order: 3;
             margin-left: 0;
+
+            .search {
+                min-width: 0;
+            }
         }
     }
 
@@ -579,6 +589,7 @@ header {
             order: 2;
             margin-left: auto;
             flex-basis: auto;
+            flex-shrink: 0;
             display: block; // always show menu on a desktop width
             max-height: none;
         }
