@@ -2366,6 +2366,21 @@ h2+.list-link-soup {
     }
 }
 
+#version-switcher #doc-versions {
+    @include respond-min(768px) {
+        flex-wrap: wrap;
+        max-width: 300px;
+
+        &:hover,
+        &.open {
+            background: var(--body-bg);
+            padding: 6px;
+            border: 1px solid var(--hairline-color);
+            border-radius: 4px;
+        }
+    }
+}
+
 #doc-versions li,
 #doc-languages li,
 #faq-link li,
