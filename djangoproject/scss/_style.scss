@@ -3341,11 +3341,11 @@ hr {
 .user-info {
     .avatar {
         @include framed-image();
-        margin: 4rem 1rem 0rem 1rem;
+        margin: 4rem 1rem 0rem;
 
         @include respond-min(811px) {
-            float: right;
-            margin: 4rem 1rem 1rem 1rem;
+            float: inline-start;
+            margin: 4rem 1rem 1rem;
         }
     }
 
@@ -3367,7 +3367,7 @@ hr {
         font-weight: normal;
         line-height: 1.5;
         white-space: pre-line;
-        margin-top: 0;
+        margin-block-start: 0;
     }
 }
 
