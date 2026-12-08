@@ -658,6 +658,15 @@ class UpdateDocTests(TestCase):
         document = release.documents.get()
         self.assertEqual(document.path, "nonexcluded/bar")
 
+    def test_sync_to_db_deletes_document_without_category(self):
+        document = self.release.documents.create(
+            path="uncategorized",
+            title="Uncategorized document",
+            metadata={},
+        )
+        self.release.sync_to_db([])
+        self.assertFalse(Document.objects.filter(pk=document.pk).exists())
+
     def test_sync_to_db_not_delete_website_docs(self):
         Document.objects.create(
             release=self.release,
