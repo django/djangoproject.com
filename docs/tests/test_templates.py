@@ -263,6 +263,50 @@ class TemplateTestCase(TestCase):
                 self._assertOGTitleEqual(doc, f"{expected} | Django documentation")
 
 
+class TocJumpLinkTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        DocumentRelease.objects.create(
+            lang=settings.DEFAULT_LANGUAGE_CODE,
+            release=Release.objects.create(version="5.0"),
+        )
+
+    def _render_doc_template(self, template_name):
+        return render_to_string(
+            template_name,
+            {
+                "doc": {
+                    "title": "Models",
+                    "body": "<p>Body</p>",
+                    "toc": '<ul><li><a href="#models">Models</a></li></ul>',
+                },
+                "lang": settings.DEFAULT_LANGUAGE_CODE,
+                "version": "5.0",
+            },
+            request=RequestFactory().get("/"),
+        )
+
+    def test_toc_jump_link(self):
+        output = self._render_doc_template("docs/doc.html")
+        self.assertInHTML('<h3 id="toc-header">Contents</h3>', output)
+        self.assertInHTML(
+            '<a href="#toc-header" class="backtotop">'
+            '<i class="icon icon-chevron-down"></i> Table of contents</a>',
+            output,
+        )
+
+    def test_toc_jump_link_absent_without_toc(self):
+        for template_name in [
+            "docs/index.html",
+            "docs/genindex.html",
+            "docs/py-modindex.html",
+            "docs/search_results.html",
+        ]:
+            with self.subTest(template_name=template_name):
+                output = self._render_doc_template(template_name)
+                self.assertNotIn("#toc-header", output)
+
+
 class TemplateTagTestCase(TestCase):
     def test_search_form_renders_without_request_in_template(self):
         """
