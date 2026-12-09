@@ -2489,6 +2489,14 @@ h2+.list-link-soup {
 #outdated-warning {
     background-color: var(--error-light);
     color: $black-light-5;
+
+    a,
+    a:visited,
+    a:hover,
+    a:focus,
+    a:active {
+        color: inherit;
+    }
 }
 
 #docs-content {
