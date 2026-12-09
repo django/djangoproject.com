@@ -2,6 +2,7 @@ import json
 import re
 import zoneinfo
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
@@ -33,8 +34,7 @@ class BaseChecklistTestCaseMixin:
 
     def debug_checklist(self, content):
         fname = f"{self.id()}-checklist.md"
-        with open(fname, "w") as f:
-            f.write(content)
+        Path(fname).write_text(content)
         return fname
 
     def make_checklist(self, releaser=None, when=None, **kwargs):

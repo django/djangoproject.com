@@ -192,7 +192,7 @@ class Command(BaseCommand):
         ) as zf:
             for root, dirs, files in os.walk(str(html_build_dir)):
                 for f in files:
-                    file_path = Path(os.path.join(root, f))
+                    file_path = Path(root) / f
                     if zipfile_inclusion_filter(file_path):
                         rel_path = str(file_path.relative_to(html_build_dir))
                         zf.write(str(file_path), rel_path)
