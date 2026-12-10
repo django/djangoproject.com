@@ -1,4 +1,5 @@
 import hashlib
+from typing import NamedTuple
 from urllib.parse import urlencode
 
 from django.contrib.auth import logout
@@ -13,7 +14,13 @@ from .forms import DeleteProfileForm, ProfileForm
 from .models import Profile, TracAccount
 
 
-def get_public_user_trac_stats(trac_username):
+class UserTracStats(NamedTuple):
+    data: dict
+    is_verified: bool
+    trac_username: str
+
+
+def get_user_trac_stats_data_by_username(trac_username):
     encoded_trac_username = trac_username.encode("ascii", "ignore")
     key = "trac_user_vital_status:%s" % hashlib.md5(encoded_trac_username).hexdigest()
     info = cache.get(key)
@@ -28,8 +35,7 @@ def get_public_user_trac_stats(trac_username):
     return info
 
 
-def user_profile(request, username):
-    user = get_object_or_404(User, username=username)
+def iterate_user_trac_stats(user):
     trac_usernames_queryset = (
         TracAccount.objects.filter(
             user=user,
@@ -40,35 +46,37 @@ def user_profile(request, username):
             flat=True,
         )
     )
-    stats_list = []
-    for trac_username in trac_usernames_queryset:
-        stats_list.append(
-            dict(
-                data=get_public_user_trac_stats(trac_username),
-                is_verified=True,
-                trac_username=trac_username,
-            )
+    has_trac_account = False
+    for trac_username in trac_usernames_queryset.iterator():
+        has_trac_account = True
+        yield UserTracStats(
+            data=get_user_trac_stats_data_by_username(trac_username),
+            is_verified=True,
+            trac_username=trac_username,
         )
     if (
-        not stats_list
+        not has_trac_account
         and not TracAccount.objects.is_username_verified_for_another_user(
-            user, user.username
+            user,
+            user.username,
         )
     ):
-        stats_list.append(
-            dict(
-                data=get_public_user_trac_stats(user.username),
-                is_verified=False,
-                trac_username=user.username,
-            )
+        yield UserTracStats(
+            data=get_user_trac_stats_data_by_username(user.username),
+            is_verified=False,
+            trac_username=user.username,
         )
+
+
+def user_profile(request, username):
+    user = get_object_or_404(User, username=username)
     return render(
         request,
         "accounts/user_profile.html",
         {
             "user_obj": user,
             "email_hash": hashlib.md5(user.email.encode("ascii", "ignore")).hexdigest(),
-            "stats_list": stats_list,
+            "stats_list": list(iterate_user_trac_stats(user)),
         },
     )
 
