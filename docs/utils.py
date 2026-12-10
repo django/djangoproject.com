@@ -5,6 +5,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.http import Http404
+from django_hosts.resolvers import reverse
 
 try:
     import sentry_sdk
@@ -64,6 +65,31 @@ def get_doc_path_or_404(docroot, subpath):
     if doc is None:
         raise Http404(doc)
     return doc
+
+
+def get_stable_document_url(lang, version, url):
+    """
+    Return the URL of this document in ``version``, or None if it is not built.
+
+    ``url`` is the document path, or empty for the documentation index. The
+    development version is never a stable target.
+    """
+    if not version or version == "dev":
+        return None
+    docroot = get_doc_root(lang, version)
+    if get_doc_path(docroot, url) is None:
+        return None
+    if url:
+        return reverse(
+            "document-detail",
+            host="docs",
+            kwargs={"lang": lang, "version": version, "url": url},
+        )
+    return reverse(
+        "document-index",
+        host="docs",
+        kwargs={"lang": lang, "version": version},
+    )
 
 
 def sanitize_for_trigram(text):

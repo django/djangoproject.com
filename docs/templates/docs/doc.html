@@ -49,6 +49,13 @@
   {% elif not release.is_supported %}
     <div id="outdated-warning" class="doc-floating-warning">
       {% translate "This document is for an insecure version of Django that is no longer supported. Please upgrade to a newer release!" %}
+      {% if newer_version_url %}
+        <a href="{{ newer_version_url }}">
+          {% blocktranslate with version=canonical_version trimmed %}
+            A newer version of this page is available in the Django {{ version }} documentation.
+          {% endblocktranslate %}
+        </a>
+      {% endif %}
     </div>
   {% endif %}
 {% endblock before_header %}

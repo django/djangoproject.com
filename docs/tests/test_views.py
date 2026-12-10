@@ -1,9 +1,13 @@
+import json
+import tempfile
+from datetime import date, timedelta
 from http import HTTPStatus
 from operator import attrgetter
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.sites.models import Site
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse, set_urlconf
 from django.utils.translation import activate, gettext as _
 from django_hosts.resolvers import reverse as reverse_with_host
@@ -357,3 +361,174 @@ class SecurityTxtTests(TestCase):
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertEqual(response["Content-Type"], "text/plain")
         self.assertIn("Expires:", response.content.decode())
+
+
+class OutdatedVersionBannerTests(TestCase):
+    """The unsupported-version banner links to the same stable page."""
+
+    @classmethod
+    def setUpTestData(cls):
+        today = date.today()
+        stable = Release.objects.create(
+            version="5.2",
+            date=today - timedelta(days=5),
+            eol_date=today + timedelta(days=365),
+        )
+        old = Release.objects.create(
+            version="1.8",
+            date=today - timedelta(days=30),
+            eol_date=today - timedelta(days=1),
+        )
+        supported_old = Release.objects.create(
+            version="4.2",
+            date=today - timedelta(days=20),
+            eol_date=today + timedelta(days=100),
+        )
+        preview = Release.objects.create(version="6.0", date=None)
+        DocumentRelease.objects.create(release=stable, is_default=True)
+        DocumentRelease.objects.create(release=old)
+        DocumentRelease.objects.create(release=supported_old)
+        DocumentRelease.objects.create(release=preview)
+        DocumentRelease.objects.create()
+        DocumentRelease.objects.create(lang="fr", release=old)
+        DocumentRelease.objects.create(lang="fr", release=stable)
+
+    def setUp(self):
+        super().setUp()
+        self.docs_root = tempfile.TemporaryDirectory()
+        self.addCleanup(self.docs_root.cleanup)
+        settings_override = override_settings(DOCS_BUILD_ROOT=Path(self.docs_root.name))
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+    def tearDown(self):
+        # django-hosts switches the URLconf for the docs host.
+        set_urlconf(None)
+        super().tearDown()
+
+    def build_docs(self, lang, version, *paths):
+        docroot = Path(self.docs_root.name) / lang / version / "_built" / "json"
+        docroot.mkdir(parents=True, exist_ok=True)
+        (docroot / "globalcontext.json").write_text(
+            json.dumps({"rellinks": []}), encoding="utf-8"
+        )
+        (docroot / "last_build").touch()
+        for path in paths:
+            filename = "index.fjson" if path == "" else f"{path}.fjson"
+            target = docroot / filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                json.dumps(
+                    {
+                        "title": "Example",
+                        "body": "<p>Example</p>",
+                        "toc": "",
+                        "parents": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+    def get_doc(self, path):
+        return self.client.get(
+            path, headers={"host": "docs.djangoproject.localhost:8000"}
+        )
+
+    def test_unsupported_links_to_same_stable_page(self):
+        self.build_docs("en", "1.8", "intro/tutorial01")
+        self.build_docs("en", "5.2", "intro/tutorial01")
+
+        response = self.get_doc("/en/1.8/intro/tutorial01/")
+
+        self.assertContains(response, 'id="outdated-warning"')
+        self.assertContains(
+            response,
+            "This document is for an insecure version of Django that is no longer "
+            "supported.",
+        )
+        self.assertContains(
+            response,
+            "A newer version of this page is available in the Django 5.2 "
+            "documentation.",
+        )
+        stable_url = reverse_with_host(
+            "document-detail",
+            host="docs",
+            kwargs={"lang": "en", "version": "5.2", "url": "intro/tutorial01"},
+        )
+        self.assertContains(response, f'href="{stable_url}"')
+
+    def test_unsupported_omits_link_when_stable_page_is_missing(self):
+        self.build_docs("en", "1.8", "releases/1.8")
+        self.build_docs("en", "5.2", "")
+
+        response = self.get_doc("/en/1.8/releases/1.8/")
+
+        self.assertContains(response, 'id="outdated-warning"')
+        self.assertNotContains(response, "A newer version of this page is available")
+        warning = response.content.split(b'id="outdated-warning"', 1)[1].split(
+            b"</div>", 1
+        )[0]
+        self.assertNotIn(b"href=", warning)
+
+    def test_unsupported_index_links_to_stable_index(self):
+        self.build_docs("en", "1.8", "")
+        self.build_docs("en", "5.2", "")
+
+        response = self.get_doc("/en/1.8/")
+
+        stable_url = reverse_with_host(
+            "document-index",
+            host="docs",
+            kwargs={"lang": "en", "version": "5.2"},
+        )
+        self.assertContains(response, "Django 5.2 documentation.")
+        self.assertContains(response, f'href="{stable_url}"')
+
+    def test_supported_older_version_has_no_outdated_banner(self):
+        self.build_docs("en", "4.2", "intro/tutorial01")
+        self.build_docs("en", "5.2", "intro/tutorial01")
+
+        response = self.get_doc("/en/4.2/intro/tutorial01/")
+
+        self.assertNotContains(response, 'id="outdated-warning"')
+        self.assertNotContains(response, "A newer version of this page is available")
+
+    def test_current_stable_has_no_outdated_banner(self):
+        self.build_docs("en", "5.2", "intro/tutorial01")
+
+        response = self.get_doc("/en/5.2/intro/tutorial01/")
+
+        self.assertNotContains(response, 'id="outdated-warning"')
+        self.assertNotContains(response, "A newer version of this page is available")
+
+    def test_dev_has_no_outdated_banner(self):
+        self.build_docs("en", "dev", "intro/tutorial01")
+
+        response = self.get_doc("/en/dev/intro/tutorial01/")
+
+        self.assertContains(response, 'id="dev-warning"')
+        self.assertNotContains(response, 'id="outdated-warning"')
+        self.assertNotContains(response, "A newer version of this page is available")
+
+    def test_preview_has_no_outdated_banner(self):
+        self.build_docs("en", "6.0", "intro/tutorial01")
+
+        response = self.get_doc("/en/6.0/intro/tutorial01/")
+
+        self.assertContains(response, 'id="dev-warning"')
+        self.assertContains(response, "preview release of Django")
+        self.assertNotContains(response, 'id="outdated-warning"')
+
+    def test_translated_page_links_to_the_same_language(self):
+        self.build_docs("fr", "1.8", "intro/tutorial01")
+        self.build_docs("fr", "5.2", "intro/tutorial01")
+
+        response = self.get_doc("/fr/1.8/intro/tutorial01/")
+
+        stable_url = reverse_with_host(
+            "document-detail",
+            host="docs",
+            kwargs={"lang": "fr", "version": "5.2", "url": "intro/tutorial01"},
+        )
+        self.assertContains(response, f'href="{stable_url}"')
