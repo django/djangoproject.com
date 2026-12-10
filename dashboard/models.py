@@ -1,6 +1,7 @@
 import ast
 import calendar
 import datetime
+from http import HTTPStatus
 
 import requests
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
@@ -208,6 +209,8 @@ class GitHubSearchCountMetric(Metric):
             self.api_url
             + "?per_page=1&q=repo:django/django+committer-date:%s" % committer_date
         )
+        if r.status_code in (HTTPStatus.FORBIDDEN, HTTPStatus.TOO_MANY_REQUESTS):
+            raise RuntimeError("Rate limited.")
         data = r.json()
         return data["total_count"]
 
