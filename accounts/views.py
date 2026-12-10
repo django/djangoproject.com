@@ -49,11 +49,12 @@ def iterate_user_trac_stats(user):
     has_trac_account = False
     for trac_username in trac_usernames_queryset.iterator():
         has_trac_account = True
-        yield UserTracStats(
-            data=get_user_trac_stats_data_by_username(trac_username),
-            is_verified=True,
-            trac_username=trac_username,
-        )
+        if user_trac_stats_data := get_user_trac_stats_data_by_username(trac_username):
+            yield UserTracStats(
+                data=user_trac_stats_data,
+                is_verified=True,
+                trac_username=trac_username,
+            )
     if (
         not has_trac_account
         and not TracAccount.objects.is_username_verified_for_another_user(
@@ -61,11 +62,12 @@ def iterate_user_trac_stats(user):
             user.username,
         )
     ):
-        yield UserTracStats(
-            data=get_user_trac_stats_data_by_username(user.username),
-            is_verified=False,
-            trac_username=user.username,
-        )
+        if user_trac_stats_data := get_user_trac_stats_data_by_username(user.username):
+            yield UserTracStats(
+                data=user_trac_stats_data,
+                is_verified=False,
+                trac_username=user.username,
+            )
 
 
 def user_profile(request, username):
