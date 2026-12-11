@@ -1,3 +1,8 @@
+#### Related issue
+
+<!-- If this PR addresses a GitHub issue, reference it, e.g. "Fixes #123". -->
+<!-- Only one open PR per issue is accepted: check the issue for an existing PR first. -->
+
 #### AI Assistance Disclosure (REQUIRED)
 
 <!-- Select exactly ONE of the following: -->
