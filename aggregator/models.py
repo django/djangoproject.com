@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django_countries.fields import CountryField
 from django_push.subscriber import signals as push_signals
@@ -181,10 +182,11 @@ def feed_updated(sender, notification, **kwargs):
             for item in entry.content:
                 content += item.value
 
-        if "published_parsed" in entry and entry.published_parsed is not None:
-            date_modified = datetime.datetime(*entry.published_parsed[:6])
-        elif "updated_parsed" in entry and entry.updated_parsed is not None:
-            date_modified = datetime.datetime(*entry.updated_parsed[:6])
+        entry_time = entry.get("published_parsed") or entry.get("updated_parsed")
+        if entry_time:
+            date_modified = timezone.make_naive(
+                datetime.datetime(*entry_time[:6], tzinfo=datetime.UTC)
+            )
         else:
             date_modified = datetime.datetime.now()
 
