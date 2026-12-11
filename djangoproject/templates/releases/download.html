@@ -41,7 +41,10 @@
     Here’s how to get it:</p>
 
   {% if current %}
-    <h2>Option {% cycle '1' '2' '3' as options %}: Get the latest official version</h2>
+    <h2 id="latest-official-version">
+      Option {% cycle '1' '2' '3' as options %}: Get the latest official version
+      <a class="headerlink" href="#latest-official-version" title="Link to this heading">¶</a>
+    </h2>
     <p>The latest official version is {{ current.version }}{% if current.show_lts_label %} (LTS){% endif %}. Read the
       {% release_notes current.version show_version=True %}, then install it with
       <a href="https://pip.pypa.io/en/latest/">pip</a>:</p>
@@ -53,7 +56,10 @@
 
   {% if preview %}
     {% with feature_version=preview.feature_version %}
-      <h2>Option {% cycle options %}: Get the {{ preview.get_status_display }} for {{ feature_version }}</h2>
+      <h2 id="preview-version">
+        Option {% cycle options %}: Get the {{ preview.get_status_display }} for {{ feature_version }}
+        <a class="headerlink" href="#preview-version" title="Link to this heading">¶</a>
+      </h2>
       <p>As part of the
         <a href="{% url 'roadmap' feature_version %}">
           Django {{ feature_version }} development process</a>, Django
@@ -66,18 +72,27 @@
     {% endwith %}
   {% endif %}
 
-  <h2>Option {% cycle options %}: Get the latest development version</h2>
+  <h2 id="development-version">
+    Option {% cycle options %}: Get the latest development version
+    <a class="headerlink" href="#development-version" title="Link to this heading">¶</a>
+  </h2>
   <p>The latest and greatest Django version is the one that’s in our Git repository (our revision-control system). This is only for experienced users who want to try incoming changes and help identify bugs before an official release. Get it using this shell command, which requires <a href="https://git-scm.com/">Git</a>:</p>
   <p class="literal-block"><code>git clone https://github.com/django/django.git</code></p>
   <p>You can also download <a href="https://github.com/django/django/archive/main.tar.gz">
     a gzipped tarball</a> of the development version. This archive is updated
     every time we commit code.</p>
 
-  <h2>After you get it</h2>
+  <h2 id="after-download">
+    After you get it
+    <a class="headerlink" href="#after-download" title="Link to this heading">¶</a>
+  </h2>
   <p>See the <a href="{% url 'document-detail' lang='en' version='stable' url='intro/install' host 'docs' %}">installation guide</a> for further instructions. Make sure you read the documentation that corresponds to the version of Django you’ve just installed.</p>
   <p>And be sure to sign up to the <a href="https://forum.djangoproject.com">Django Forum</a>, where other Django users and the Django developers themselves all hang out to help each other.</p>
 
-  <h2 id="supported-versions">Supported Versions</h2>
+  <h2 id="supported-versions">
+    Supported Versions
+    <a class="headerlink" href="#supported-versions" title="Link to this heading">¶</a>
+  </h2>
   <p><strong>Feature releases</strong> contain new features, improvements to existing
     features, and other enhancements. Beginning with Django 2028, feature releases will
     use the version format YYYY and will be released every January. Earlier feature
@@ -125,7 +140,10 @@
     </tr>
   </table>
 
-  <h2 id="future-versions">Future Roadmap</h2>
+  <h2 id="future-versions">
+    Future Roadmap
+    <a class="headerlink" href="#future-versions" title="Link to this heading">¶</a>
+  </h2>
 
   <table class='django-supported-versions'>
     <tr>
@@ -154,7 +172,10 @@
     </tr>
   </table>
 
-  <h2 id="unsupported-versions">Unsupported previous releases</h2>
+  <h2 id="unsupported-versions">
+    Unsupported previous releases
+    <a class="headerlink" href="#unsupported-versions" title="Link to this heading">¶</a>
+  </h2>
   <p>These release series no longer receive security updates or bug fixes.</p>
 
   <table class='django-unsupported-versions'>
