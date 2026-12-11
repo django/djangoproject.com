@@ -200,8 +200,27 @@ ATOM_FEED = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
+WINTER_ATOM_FEED = """<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example blog</title>
+  <entry>
+    <title>Updated in UTC in winter</title>
+    <id>https://example.com/utc-winter/</id>
+    <link href="https://example.com/utc-winter/"/>
+    <updated>2025-01-15T21:53:00Z</updated>
+  </entry>
+  <entry>
+    <title>Published in Paris in winter</title>
+    <id>https://example.com/paris-winter/</id>
+    <link href="https://example.com/paris-winter/"/>
+    <published>2025-01-15T10:00:00+01:00</published>
+  </entry>
+</feed>
+"""
+
+
 class FeedItemDateTests(TestCase):
-    def test_feed_pubdate_matches_source_entry_time(self):
+    def setUp(self):
         feed = models.Feed.objects.create(
             title="Example blog",
             feed_url="https://example.com/feed/",
@@ -209,29 +228,46 @@ class FeedItemDateTests(TestCase):
             approval_status=models.APPROVED_FEED,
             feed_type=models.FeedType.objects.create(name="Blogs", slug="blogs"),
         )
-        subscription, _ = Subscription.objects.update_or_create(
+        self.subscription, _ = Subscription.objects.update_or_create(
             hub=settings.PUSH_HUB, topic=feed.feed_url, defaults={"secret": ""}
         )
 
+    def get_pub_dates(self, atom_feed):
         self.client.post(
-            reverse("subscriber_callback", args=[subscription.pk]),
-            ATOM_FEED,
+            reverse("subscriber_callback", args=[self.subscription.pk]),
+            atom_feed,
             content_type="application/atom+xml",
         )
-
         response = self.client.get(reverse("aggregator-firehose-feed"))
-        pub_dates = {
+        return {
             item.findtext("guid"): parsedate_to_datetime(item.findtext("pubDate"))
             for item in ElementTree.fromstring(response.content).iter("item")
         }
+
+    def test_feed_pubdate_matches_source_entry_time(self):
+        # Summer dates: America/Chicago is on daylight saving time (UTC-5).
         self.assertEqual(
-            pub_dates,
+            self.get_pub_dates(ATOM_FEED),
             {
                 "https://example.com/utc/": datetime.datetime(
                     2014, 9, 28, 21, 53, tzinfo=datetime.UTC
                 ),
                 "https://example.com/paris/": datetime.datetime(
                     2025, 7, 1, 8, 0, tzinfo=datetime.UTC
+                ),
+            },
+        )
+
+    def test_feed_pubdate_matches_source_entry_time_in_winter(self):
+        # Winter dates: America/Chicago is on standard time (UTC-6).
+        self.assertEqual(
+            self.get_pub_dates(WINTER_ATOM_FEED),
+            {
+                "https://example.com/utc-winter/": datetime.datetime(
+                    2025, 1, 15, 21, 53, tzinfo=datetime.UTC
+                ),
+                "https://example.com/paris-winter/": datetime.datetime(
+                    2025, 1, 15, 9, 0, tzinfo=datetime.UTC
                 ),
             },
         )
