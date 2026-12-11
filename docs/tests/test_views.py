@@ -332,11 +332,31 @@ class SitemapTests(TestCase):
             metadata={"parents": DocumentationCategory.WEBSITE},
             path="example",
         )
+        missing_category = Document.objects.create(
+            release=doc_release,
+            path="missing-category",
+            metadata={},
+        )
+        null_category = Document.objects.create(
+            release=doc_release,
+            path="null-category",
+            metadata={"parents": None},
+        )
+        # Source pages are excluded even when their category is missing.
+        Document.objects.create(
+            release=doc_release,
+            path="_modules/django/db/models/query",
+            metadata={},
+        )
         sitemap = DocsSitemap(settings.DEFAULT_LANGUAGE_CODE)
-        urls = sitemap.get_urls()
-        self.assertEqual(len(urls), 1)
-        url_info = urls[0]
-        self.assertEqual(url_info["location"], document.get_absolute_url())
+        self.assertCountEqual(
+            [url["location"] for url in sitemap.get_urls()],
+            [
+                document.get_absolute_url(),
+                missing_category.get_absolute_url(),
+                null_category.get_absolute_url(),
+            ],
+        )
 
     def test_sitemap_404(self):
         response = self.client.get(
