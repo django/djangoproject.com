@@ -105,7 +105,7 @@ class IndividualMember(models.Model):
         return updated_count
 
     @classmethod
-    def send_account_invite_mails(cls, queryset, select_for_update_nowait=False):
+    def send_account_invite_mails_bulk(cls, queryset, select_for_update_nowait=False):
         results = {}
         # Wait for other active transactions to prevent race conditions.
         # Raises a `django.db.DatabaseError` if `nowait` is `True` and the lock

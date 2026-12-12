@@ -79,7 +79,7 @@ class IndividualMemberTests(TestCase):
                 user_pk_to_email_mapping[individual_member.user_id],
             )
 
-    def test_send_account_invite_mails(self):
+    def test_send_account_invite_mails_bulk(self):
         individual_members_count = 2
         individual_member_pks = set()
         for i in range(individual_members_count):
@@ -91,7 +91,7 @@ class IndividualMemberTests(TestCase):
             )
             individual_member_pks.add(individual_member.pk)
         self.assertEqual(len(mail.outbox), 0)
-        results = IndividualMember.send_account_invite_mails(
+        results = IndividualMember.send_account_invite_mails_bulk(
             IndividualMember.objects.filter(
                 pk__in=individual_member_pks,
             )
@@ -130,7 +130,7 @@ class IndividualMemberTests(TestCase):
 
 
 class IndividualMemberTransactionTests(TransactionTestCase):
-    def test_send_account_invite_mails_prevents_race_condition(self):
+    def test_send_account_invite_mails_bulk_prevents_race_condition(self):
         new_individual_members_count = 2
 
         # Strictly required for the test.
@@ -185,7 +185,7 @@ class IndividualMemberTransactionTests(TransactionTestCase):
                 exit_stack.callback(unlock_request_signal.set)
 
                 with self.assertRaises(DatabaseError) as exception_cm:
-                    IndividualMember.send_account_invite_mails(
+                    IndividualMember.send_account_invite_mails_bulk(
                         individual_members_queryset,
                         select_for_update_nowait=True,
                     )

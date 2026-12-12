@@ -38,7 +38,7 @@ class IndividualMemberAdmin(admin.ModelAdmin):
     )
     def send_account_invite_mail(self, request, queryset):
         with transaction.atomic():
-            results = IndividualMember.send_account_invite_mails(queryset)
+            results = IndividualMember.send_account_invite_mails_bulk(queryset)
         sent_count = results.get(
             IndividualMemberAccountInviteSendMailStatus.SENT,
             0,

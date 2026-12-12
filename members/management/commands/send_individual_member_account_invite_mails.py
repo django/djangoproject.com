@@ -26,7 +26,7 @@ class Command(BaseCommand):
         if not options["include_former_members"]:
             queryset = queryset.filter(member_until__isnull=True)
         with transaction.atomic():
-            results = IndividualMember.send_account_invite_mails(queryset)
+            results = IndividualMember.send_account_invite_mails_bulk(queryset)
         if not options["no_logging"]:
             self.write_account_invite_send_mail_results(results)
 
