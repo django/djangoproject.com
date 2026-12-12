@@ -136,8 +136,13 @@ class IndividualMember(models.Model):
                 "name": self.name,
             },
         )
-        # Create an inner savepoint to prevent any outer successful operation
-        # to be rolled back in case of failure here.
+        # Prevent concurrent duplicate sends on a best-effort basis;
+        # `select_for_update` at the call site prevents race conditions,
+        # and this savepoint supports isolating failures from the outer
+        # transaction. Delivery is still at-least-once; if `send_mail` succeeds
+        # but saving the timestamp fails, a retry may send the email again.
+        # This relatively small risk is acceptable for this non-critical
+        # operation. DSF data consistency takes priority.
         with transaction.atomic():
             sent = send_mail(
                 mail_subject,
