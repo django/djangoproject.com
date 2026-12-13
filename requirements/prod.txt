@@ -30,7 +30,7 @@ charset-normalizer==3.5.0
     # via requests
 colorama==0.4.6 ; sys_platform == 'win32'
     # via sphinx
-django==6.1.1
+django==6.1.4
     # via
     #   django-admin-dracula
     #   django-contact-form
