@@ -3565,6 +3565,10 @@ form .footnote {
         .hero-logo {
             height: 170px;
             line-height: 170px;
+            // Logos are supplied for a light background. Keep this tile light
+            // in dark mode so they stay readable (#1431).
+            background-color: $white;
+            border-radius: 8px;
 
             img {
                 vertical-align: middle;
