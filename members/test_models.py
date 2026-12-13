@@ -1,6 +1,7 @@
 from contextlib import ExitStack
 from datetime import date, timedelta
 from threading import Event, Thread
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -127,6 +128,20 @@ class IndividualMemberTests(TestCase):
         )
         self.assertIn(f"Hello {individual_member.name},", email_message.body)
         self.assertIn(reverse("registration_register"), email_message.body)
+
+    def test_send_account_invite_mail_does_not_set_sent_at_when_send_mail_returns_zero(
+        self,
+    ):
+        individual_member = IndividualMember.objects.create(
+            name=f"User",
+            email=f"user@example.com",
+        )
+        self.assertIsNone(individual_member.account_invite_mail_sent_at)
+        with mock.patch("members.models.send_mail") as mock_send_mail:
+            mock_send_mail.return_value = 0
+            result = individual_member.send_account_invite_mail()
+            self.assertIsNone(individual_member.account_invite_mail_sent_at)
+            self.assertEqual(result, IndividualMemberAccountInviteSendMailStatus.FAILED)
 
 
 class IndividualMemberTransactionTests(TransactionTestCase):
