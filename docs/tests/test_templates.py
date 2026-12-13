@@ -16,6 +16,7 @@ from ..templatetags.docs import (
     code_links,
     generate_scroll_to_text_fragment,
     get_all_doc_versions,
+    has_toc_sections,
 )
 
 
@@ -264,6 +265,17 @@ class TemplateTestCase(TestCase):
 
 
 class TocJumpLinkTests(TestCase):
+    toc_with_sections = (
+        '<ul>\n<li><a class="reference internal" href="#">Models</a><ul>\n'
+        '<li><a class="reference internal" href="#fields">Fields</a></li>\n'
+        '<li><a class="reference internal" href="#meta-options">Meta options</a>'
+        "</li>\n</ul>\n</li>\n</ul>\n"
+    )
+    toc_without_sections = (
+        '<ul>\n<li><a class="reference internal" href="#">'
+        "How to delete a Django application</a></li>\n</ul>\n"
+    )
+
     @classmethod
     def setUpTestData(cls):
         DocumentRelease.objects.create(
@@ -271,14 +283,14 @@ class TocJumpLinkTests(TestCase):
             release=Release.objects.create(version="5.0"),
         )
 
-    def _render_doc_template(self, template_name):
+    def _render_doc_template(self, template_name, toc=toc_with_sections):
         return render_to_string(
             template_name,
             {
                 "doc": {
                     "title": "Models",
                     "body": "<p>Body</p>",
-                    "toc": '<ul><li><a href="#models">Models</a></li></ul>',
+                    "toc": toc,
                 },
                 "lang": settings.DEFAULT_LANGUAGE_CODE,
                 "version": "5.0",
@@ -290,10 +302,16 @@ class TocJumpLinkTests(TestCase):
         output = self._render_doc_template("docs/doc.html")
         self.assertInHTML('<h3 id="toc-header">Contents</h3>', output)
         self.assertInHTML(
-            '<a href="#toc-header" class="backtotop">'
-            '<i class="icon icon-chevron-down"></i> Table of contents</a>',
+            '<a href="#toc-header" class="toc-link">'
+            '<i class="icon icon-chevron-down"></i> Contents</a>',
             output,
         )
+
+    def test_toc_jump_link_absent_without_sections(self):
+        for toc in [self.toc_without_sections, ""]:
+            with self.subTest(toc=toc):
+                output = self._render_doc_template("docs/doc.html", toc=toc)
+                self.assertNotIn('href="#toc-header"', output)
 
     def test_toc_jump_link_absent_without_toc(self):
         for template_name in [
@@ -305,6 +323,17 @@ class TocJumpLinkTests(TestCase):
             with self.subTest(template_name=template_name):
                 output = self._render_doc_template(template_name)
                 self.assertNotIn("#toc-header", output)
+
+    def test_has_toc_sections(self):
+        tests = [
+            (self.toc_with_sections, True),
+            (self.toc_without_sections, False),
+            ("", False),
+            (None, False),
+        ]
+        for toc, expected in tests:
+            with self.subTest(toc=toc):
+                self.assertIs(has_toc_sections(toc), expected)
 
 
 class TemplateTagTestCase(TestCase):

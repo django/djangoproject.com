@@ -1179,8 +1179,10 @@ footer {
 
 
 //------------------- Recycleable Style Classes
-.backtotop {
-    // Back to top link (in base.html after block body)
+.backtotop,
+.toc-link {
+    // Back to top link (in base.html after block body) and the link to the
+    // page's table of contents (in docs/doc.html before block body).
     @include link-green;
     @include sans-serif;
     @include font-size(14);

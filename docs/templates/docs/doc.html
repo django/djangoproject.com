@@ -108,7 +108,9 @@
   </div>
 
   {% block toc-link %}
-    <a href="#toc-header" class="backtotop"><i class="icon icon-chevron-down"></i> {% translate "Table of contents" %}</a>
+    {% if doc.toc|has_toc_sections %}
+      <a href="#toc-header" class="toc-link"><i class="icon icon-chevron-down"></i> {% translate "Contents" %}</a>
+    {% endif %}
   {% endblock toc-link %}
 
   {% block body %}
