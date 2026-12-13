@@ -74,8 +74,15 @@ document.querySelector('.menu-button').addEventListener('click', function () {
   }
 
   const original_placeholder = el.getAttribute('placeholder');
-  const is_mac = navigator.userAgent.indexOf('Mac') !== -1;
-  const new_value = `${original_placeholder} (${is_mac ? '⌘\u200aK' : 'Ctrl+K'})`;
+  const is_mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(
+    navigator.userAgent,
+  );
+  const is_mac = /Mac/i.test(navigator.userAgent);
+  const new_value = is_mobile
+    ? original_placeholder
+    : is_mac
+      ? '⌘\u200aK'
+      : 'Ctrl+K';
 
   el.setAttribute('placeholder', new_value);
 })();
