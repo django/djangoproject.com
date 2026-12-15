@@ -108,11 +108,10 @@ window.addEventListener('keydown', function (e) {
   const i18n = document.getElementById('clipboard-strings')?.dataset ?? {};
   const label_copy = i18n.labelCopy ?? 'Copy this code';
 
-  const button_el = document.createElement('span');
+  const button_el = document.createElement('button');
 
   button_el.classList.add('btn-clipboard');
-  button_el.setAttribute('role', 'button');
-  button_el.setAttribute('tabindex', '0');
+  button_el.setAttribute('type', 'button');
   button_el.setAttribute('title', label_copy);
   button_el.setAttribute('aria-label', label_copy);
   button_el.innerHTML = '<i class="icon icon-clipboard"></i>';
@@ -204,13 +203,6 @@ document.querySelectorAll('.btn-clipboard').forEach(function (el) {
     }
 
     navigator.clipboard.writeText(text.trim()).then(on_success, on_error);
-  });
-
-  el.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      this.click();
-    }
   });
 });
 
