@@ -205,6 +205,13 @@ document.querySelectorAll('.btn-clipboard').forEach(function (el) {
 
     navigator.clipboard.writeText(text.trim()).then(on_success, on_error);
   });
+
+  el.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.click();
+    }
+  });
 });
 
 // Update donate button text on fundraising page based on interval selection
