@@ -3805,6 +3805,11 @@ ul.corporate-members li {
     .btn-clipboard {
         float: right;
         cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+        color: inherit;
+        font: inherit;
         margin-top: 2px;
         margin-right: -10px;
 
