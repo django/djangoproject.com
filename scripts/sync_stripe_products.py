@@ -40,14 +40,15 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 import stripe
 
 # Committed file holding the sandbox product IDs used by the site.
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, BASE_DIR)
-PRODUCT_IDS_FILE = os.path.join(
-    BASE_DIR, "djangoproject", "settings", "stripe_sandbox_product_ids.json"
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+PRODUCT_IDS_FILE = (
+    BASE_DIR / "djangoproject" / "settings" / "stripe_sandbox_product_ids.json"
 )
 
 # Mapping used only when syncing: key in the settings ``PRODUCTS`` dict
@@ -149,11 +150,11 @@ def describe_price(price):
 
 def write_product_ids(product_ids):
     """Write the IDs file if it changed; whether it did."""
-    if os.path.exists(PRODUCT_IDS_FILE):
-        with open(PRODUCT_IDS_FILE) as f:
+    if PRODUCT_IDS_FILE.exists():
+        with PRODUCT_IDS_FILE.open() as f:
             if json.load(f) == product_ids:
                 return False
-    with open(PRODUCT_IDS_FILE, "w") as f:
+    with PRODUCT_IDS_FILE.open("w") as f:
         json.dump(product_ids, f, indent=2, sort_keys=True)
         f.write("\n")
     return True
@@ -316,13 +317,13 @@ def main():
         print("\nSandbox already matches the listed products and prices.")
         # Keep the IDs file in sync even when nothing changed.
         if write_product_ids(product_ids):
-            print(f"Updated {os.path.relpath(PRODUCT_IDS_FILE, BASE_DIR)}")
+            print(f"Updated {PRODUCT_IDS_FILE.relative_to(BASE_DIR)}")
         return
 
     if args.dry_run:
         print(
             f"\nDry run: {total} change(s) would be made; "
-            f"{os.path.relpath(PRODUCT_IDS_FILE, BASE_DIR)} would be "
+            f"{PRODUCT_IDS_FILE.relative_to(BASE_DIR)} would be "
             f"rewritten with the new sandbox IDs. "
             f"Re-run without --dry-run to apply."
         )
@@ -331,7 +332,7 @@ def main():
     # --- Apply -----------------------------------------------------------------
     created, updated, prices_created = apply(actions, product_ids, sandbox_key)
     if write_product_ids(product_ids):
-        print(f"Updated {os.path.relpath(PRODUCT_IDS_FILE, BASE_DIR)}")
+        print(f"Updated {PRODUCT_IDS_FILE.relative_to(BASE_DIR)}")
 
     print(
         f"\nDone: {created} created, {updated} updated, "
