@@ -108,3 +108,8 @@ def stub_release_notes_title(version):
     title = f"Django {version} release notes"
     title_underline = "=" * len(title)
     return f"{title_underline}\n{title}\n{title_underline}"
+
+
+@register.filter
+def followups_for_release(instance, release):
+    return instance.followups_for_release(release)
