@@ -365,6 +365,14 @@ class SecurityRelease(ReleaseChecklist):
         return list(self.securityissue_set.all().order_by(*cve_sort_key()))
 
     @cached_property
+    def followups(self):
+        return list(
+            self.issue_followups.select_related("securityissue").order_by(
+                *cve_sort_key("securityissue__cve_year_number")
+            )
+        )
+
+    @cached_property
     def cnas(self):
         return (
             self.securityissue_set.all()
@@ -384,10 +392,19 @@ class SecurityRelease(ReleaseChecklist):
             for r in self.affected_releases
         ]
 
+    def release_patches(self):
+        return SecurityIssueReleasesThrough.objects.filter(
+            models.Q(securityissue__release=self, followup__isnull=True)
+            | models.Q(followup__release=self)
+        )
+
     @cached_property
     def affected_releases(self):
         return sorted(
-            {r for issue in self.securityissue_set.all() for r in issue.releases.all()},
+            {
+                patch.release
+                for patch in self.release_patches().select_related("release")
+            },
             reverse=True,
         )
 
@@ -410,40 +427,57 @@ class SecurityRelease(ReleaseChecklist):
 
     @cached_property
     def hashes_by_versions(self):
-        return [
-            {
-                "branch": sirt.release.feature_version,
-                "cve": sirt.securityissue.cve_year_number,
-                "hash": sirt.commit_hash,
-            }
-            for sirt in SecurityIssueReleasesThrough.objects.select_related(
-                "securityissue", "release"
-            )
-            .filter(securityissue__release_id=self.id)
-            .order_by(
-                *cve_sort_key("securityissue__cve_year_number"),
-                "-release__version",
-            )
-        ] + [
-            {
-                "branch": "main",
-                "cve": issue.cve_year_number,
-                "hash": issue.commit_hash_main,
-            }
-            for issue in self.cves
-        ]
+        return (
+            [
+                {
+                    "branch": sirt.release.feature_version,
+                    "cve": sirt.securityissue.cve_year_number,
+                    "hash": sirt.commit_hash,
+                }
+                for sirt in self.release_patches()
+                .select_related("securityissue", "release")
+                .order_by(
+                    *cve_sort_key("securityissue__cve_year_number"),
+                    "-release__version",
+                )
+            ]
+            + [
+                {
+                    "branch": "main",
+                    "cve": issue.cve_year_number,
+                    "hash": issue.commit_hash_main,
+                }
+                for issue in self.cves
+            ]
+            + [
+                {
+                    "branch": "main",
+                    "cve": followup.securityissue.cve_year_number,
+                    "hash": followup.commit_hash_main,
+                }
+                for followup in self.followups
+            ]
+        )
 
     def get_absolute_url(self):
         return reverse("checklists:securityrelease_checklist", kwargs={"pk": self.pk})
 
     def cves_for_release(self, release):
         if release == "main":
-            cves = self.cves
-        else:
-            cves = self.securityissue_set.filter(releases=release).order_by(
-                *cve_sort_key()
-            )
-        return cves
+            return self.cves
+        return self.securityissue_set.filter(
+            securityissuereleasesthrough__release=release,
+            securityissuereleasesthrough__followup__isnull=True,
+        ).order_by(*cve_sort_key())
+
+    def followups_for_release(self, release):
+        if release == "main":
+            return self.followups
+        return (
+            self.issue_followups.filter(release_patches__release=release)
+            .select_related("securityissue")
+            .order_by(*cve_sort_key("securityissue__cve_year_number"))
+        )
 
 
 class SecurityIssueReleasesThroughManager(models.Manager):
@@ -456,6 +490,13 @@ class SecurityIssueReleasesThroughManager(models.Manager):
 class SecurityIssueReleasesThrough(models.Model):
     securityissue = models.ForeignKey(
         "SecurityIssue", on_delete=models.CASCADE, verbose_name="Security Issue"
+    )
+    followup = models.ForeignKey(
+        "SecurityIssueFollowup",
+        on_delete=models.CASCADE,
+        related_name="release_patches",
+        null=True,
+        blank=True,
     )
     release = models.ForeignKey(Release, on_delete=models.PROTECT)
     commit_hash = models.CharField(
@@ -558,6 +599,70 @@ class SecurityIssueReleasesThrough(models.Model):
 class SecurityIssueManager(models.Manager):
     def get_by_natural_key(self, cve_year_number):
         return self.get(cve_year_number=cve_year_number)
+
+
+class SecurityIssueFollowup(models.Model):
+    securityissue = models.ForeignKey(
+        "SecurityIssue",
+        on_delete=models.CASCADE,
+        related_name="followups",
+    )
+    release = models.ForeignKey(
+        "SecurityRelease",
+        on_delete=models.PROTECT,
+        related_name="issue_followups",
+    )
+    commit_hash_main = models.CharField(max_length=128, default="", blank=True)
+    blogdescription = models.TextField(
+        blank=True,
+        verbose_name="Blog description",
+        help_text=(
+            "Markdown format. Single `backticks` for inline code. "
+            "Copy from release notes, include severity sentence."
+        ),
+    )
+    reporter = models.CharField(
+        max_length=1024,
+        blank=True,
+        help_text=(
+            "Comma separated list of names, one per person reporting the issue. "
+            'Each name gets its own "reporter" entry in the CVE credits.'
+        ),
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["securityissue", "release"],
+                name="unique_security_issue_followup_release",
+            ),
+        ]
+
+    @property
+    def headline_for_blogpost(self):
+        return f"Followup to {self.securityissue.headline_for_blogpost}"
+
+    def __str__(self):
+        return f"{self.headline_for_blogpost} ({self.pk})"
+
+    @cached_property
+    def reporters(self):
+        return split_comma_separated(self.reporter)
+
+    @cached_property
+    def reporters_display(self):
+        return enumerate_items(self.reporters)
+
+    @property
+    def hashes_by_branch(self):
+        hashes = [("main", self.commit_hash_main)] if self.commit_hash_main else []
+        hashes.extend(
+            (patch.release.feature_version, patch.commit_hash)
+            for patch in self.release_patches.select_related("release")
+            .exclude(commit_hash="")
+            .order_by("-release__major", "-release__minor", "-release__micro")
+        )
+        return hashes
 
 
 class SecurityIssue(models.Model):

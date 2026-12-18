@@ -1,5 +1,6 @@
 {% load checklist_extras tz %}
-{% with cves=instance.cves versions=instance.versions cves_length=instance.cves|length %}
+{% with cves=instance.cves followups=instance.followups versions=instance.versions cves_length=instance.cves|length followups_length=instance.followups|length %}
+{% with patch_count=cves_length|add:followups_length %}
 # Django Security Release: {{ versions|enumerate_items }} ({{ when|utc|date:"N j, Y, P" }} UTC)
 
 ## 14 days before
@@ -65,7 +66,7 @@
 ## 10 days before
 
 - [ ] Prepare patches targeting {{ instance.affected_branches|enumerate_items }}
-    - `git format-patch HEAD~{{ cves_length }}`
+    - `git format-patch HEAD~{{ patch_count }}`
     - e.g. https://github.com/django/django-security/pull/375
 
 {% for cve in cves %}
@@ -107,6 +108,9 @@ They will fix one security defect with severity "{{ cves.0.severity }}".
 {% else %}
 They will fix {{ cves_length }} security defects with severities: {{ cves|enumerate_cves:"severity" }}.
 {% endif %}
+{% if followups %}
+They will also include {% if followups|length == 1 %}a follow-up fix for a previously disclosed security issue{% else %}follow-up fixes for {{ followups|length }} previously disclosed security issues{% endif %}.
+{% endif %}
 For details of severity levels, see:
 https://docs.djangoproject.com/en/dev/internals/security/#security-issue-severity-levels
 ```
@@ -120,7 +124,7 @@ https://docs.djangoproject.com/en/dev/internals/security/#security-issue-severit
 - [ ] Empty push to private GH so actions are (re)run
 
 - [ ] Regenerate patches against latest revno in each security branch
-    - `git format-patch HEAD~{{ cves_length }}`
+    - `git format-patch HEAD~{{ patch_count }}`
 
 ### Phase 0: apply patches and build binaries -- DO NOT PUSH NOR PUBLISH ANYTHING YET
 
@@ -166,6 +170,12 @@ https://docs.djangoproject.com/en/dev/internals/security/#security-issue-severit
             - Get CVE Record from {% url "checklists:cve_json_record" cve %}
             - `cve publish {{ cve }} --cve-json-file {{ cve }}.json`{% endfor %}
 {% endif %}
+{% for followup in followups %}{% with cve=followup.securityissue %}
+- [ ] Update the published CVE record for {{ cve.cve_year_number }}.
+  - In the admin, download the [updated CVE JSON]({% url "checklists:cve_json_record" cve %}).
+  - Check the affected ranges and patch links. Manually update the fixed version numbers in the plain-text and HTML descriptions.
+  - `cve publish {{ cve }} --cve-json-file {{ cve }}.json`
+{% endwith %}{% endfor %}
 - [ ] Send email to the OSS Security mailing list notifying about the release
     - To: `oss-security@lists.openwall.com`
     - Cc: `security@djangoproject.com`
@@ -217,4 +227,4 @@ Fixed:{% for i in item.list|dictsortreversed:'branch' %}
 ```
   {% endfor %}
 
-- [ ] Remove branches{% endwith %}
+- [ ] Remove branches{% endwith %}{% endwith %}
