@@ -12,6 +12,14 @@ users of Django to upgrade as soon as possible.
 Thanks to {{ cve.reporters_display }} for the report.
 {% endif %}
 {% endfor %}
+{% for followup in instance.followups %}
+## {{ followup.headline_for_blogpost|safe }}
+
+{{ followup.blogdescription|safe }}
+{% if followup.reporters %}
+Thanks to {{ followup.reporters_display }} for the report.
+{% endif %}
+{% endfor %}
 
 ## Affected supported versions
 {% for branch in instance.affected_branches %}
@@ -25,6 +33,11 @@ The patches may be obtained from the following changesets.
 {% for cve in cves %}
 ### {{ cve.headline_for_blogpost|safe }}
 {% for branch, hash in cve.hashes_by_branch %}
+* On the [{{ branch }} branch](https://github.com/django/django/commit/{{ hash }}){% endfor %}
+{% endfor %}
+{% for followup in instance.followups %}
+### {{ followup.headline_for_blogpost|safe }}
+{% for branch, hash in followup.hashes_by_branch %}
 * On the [{{ branch }} branch](https://github.com/django/django/commit/{{ hash }}){% endfor %}
 {% endfor %}
 

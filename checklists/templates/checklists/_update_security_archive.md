@@ -7,6 +7,12 @@
 ```
 {% include 'checklists/release_security_archive.rst' %}
 ```
+{% for followup in instance.followups %}
+- [ ] Append the following to the existing **{{ followup.securityissue.cve_year_number }}** entry.
+```rst
+{% include "checklists/release_security_archive_followup.rst" %}
+```
+{% endfor %}
 
 - Then, in an environment with django branch and docs dependencies installed:
     - `cd docs && make html check`
