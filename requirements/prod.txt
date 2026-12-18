@@ -88,7 +88,7 @@ markdown==3.10.2
     # via
     #   djangoproject-com
     #   pymdown-extensions
-markupsafe==3.0.3
+markupsafe==3.0.4
     # via jinja2
 packaging==26.3
     # via
@@ -130,7 +130,7 @@ requests==2.34.2
     #   stripe
 roman-numerals==4.1.0
     # via sphinx
-s3transfer==0.19.2
+s3transfer==0.19.3
     # via boto3
 sentry-sdk==2.66.1
 six==1.17.0
@@ -139,7 +139,7 @@ snowballstemmer==3.1.1
     # via sphinx
 sorl-thumbnail==12.11.0
     # via djangoproject-com
-soupsieve==3.0.4
+soupsieve==4.0
     # via beautifulsoup4
 sphinx==9.1.1
     # via
@@ -174,7 +174,7 @@ tzdata==2026.3 ; sys_platform == 'win32'
     # via
     #   django
     #   psycopg
-urllib3==2.7.0
+urllib3==2.8.0
     # via
     #   botocore
     #   requests
