@@ -125,4 +125,4 @@ class LocalDjangoCommunitiesListView(ListView):
     template_name = "aggregator/local-django-community.html"
 
     def get_queryset(self):
-        return self.model.objects.all().order_by("continent").values()
+        return self.model.objects.all().order_by("continent", "-is_active").values()
