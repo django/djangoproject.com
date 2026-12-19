@@ -16,7 +16,7 @@ from django_hosts.resolvers import reverse
 from .forms import DocSearchForm
 from .models import Document, DocumentRelease
 from .search import START_SEL, DocumentationCategory
-from .utils import get_doc_path_or_404, get_doc_root_or_404
+from .utils import get_doc_path_or_404, get_doc_root_or_404, get_stable_document_url
 
 SIMPLE_SEARCH_OPERATORS = ["+", "|", "-", '"', "*", "(", ")", "~"]
 
@@ -78,6 +78,11 @@ def document(request, lang, version, url):
     available_languages = DocumentRelease.objects.get_available_languages_by_version(
         version
     )
+    # Unsupported releases already show a warning. Point it at the same page in
+    # the current stable version when that page was built.
+    newer_version_url = None
+    if not release.is_supported and canonical_version != version:
+        newer_version_url = get_stable_document_url(lang, canonical_version, url)
 
     context = {
         "doc": load_json_file(doc_path),
@@ -88,6 +93,7 @@ def document(request, lang, version, url):
         "canonical": canonical,
         "available_languages": available_languages,
         "release": release,
+        "newer_version_url": newer_version_url,
         "rtd_version": rtd_version,
         "docurl": url,
         "update_date": datetime.datetime.fromtimestamp(
