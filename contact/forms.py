@@ -13,7 +13,7 @@ from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 from pykismet3 import Akismet, AkismetServerError
 
-from fundraising.sponsor_programs import BANNER_LEVELS
+from fundraising.sponsor_programs import get_banner_levels
 
 logger = logging.getLogger(__name__)
 
@@ -114,9 +114,10 @@ class BannerSponsorshipForm(FoundationContactForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.levels = get_banner_levels()
         self.fields["message_subject"].choices = [
             (level["slug"], f"{level['name']}: ${level['amount']:,}")
-            for level in BANNER_LEVELS
+            for level in self.levels
         ] + [("other", _("Something else"))]
         self.fields["body"].widget.attrs["placeholder"] = _(
             "I'm with Acme. We'd like to sponsor the banner for the month of "
