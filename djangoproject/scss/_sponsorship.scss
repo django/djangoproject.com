@@ -194,8 +194,9 @@
   .sponsor-closing > p { margin-top: 20px; }
   .plan-contact { max-width: 740px; margin: 40px auto 0; scroll-margin-top: 24px; }
   .plan-contact form > div { margin-bottom: 20px; }
-  .plan-contact input, .plan-contact select, .plan-contact textarea { box-sizing: border-box; max-width: 100%; }
-  .plan-contact select { display: block; width: 100%; max-width: 592px; margin-top: 8px; text-overflow: ellipsis; }
+  .plan-contact input, .plan-contact textarea { box-sizing: border-box; max-width: 100%; }
+  .plan-contact fieldset label { display: flex; align-items: flex-start; }
+  .plan-contact fieldset input { flex: none; margin-top: 5px; }
   .plan-form-errors { border-left: 3px solid var(--error-fg); padding-left: 16px; }
   .sponsor-breadcrumb { font-size: 14px; margin: 25px 0 45px; }
   .sponsor-breadcrumb span { padding: 0 12px; }

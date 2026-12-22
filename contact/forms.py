@@ -140,12 +140,14 @@ class PlanSponsorshipForm(FoundationContactForm):
         if add_on := plan.get("add_on"):
             self.fields["sponsorship"] = forms.ChoiceField(
                 required=False,
+                widget=forms.RadioSelect,
                 label=_("Sponsorship"),
+                initial="plan",
                 choices=[
-                    ("plan", f"${plan['price']}+: {plan['name']}"),
+                    ("plan", f"{plan['name']}: ${plan['price']}+"),
                     (
                         "plan-add-on",
-                        f"${self.total_price}+: {plan['name']} + {add_on['name']}",
+                        f"{plan['name']} + {add_on['name']}: ${self.total_price}+",
                     ),
                 ],
             )

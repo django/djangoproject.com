@@ -69,7 +69,9 @@ class TestSponsor(ReleaseMixin, TestCase):
                 self.assertContains(overview, f'{url}#add-on"', count=int(offered))
                 self.assertContains(detail, "+$25,000", count=int(offered))
                 self.assertContains(
-                    detail, '<select name="sponsorship"', count=int(offered)
+                    detail,
+                    'type="radio" name="sponsorship"',
+                    count=2 if offered else 0,
                 )
 
     def test_plan_page_leads_with_the_highlights(self):
