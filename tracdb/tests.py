@@ -1,5 +1,7 @@
+import re
 from datetime import UTC, date, datetime
 from operator import attrgetter
+from pathlib import Path
 
 import time_machine
 from django.test import SimpleTestCase, TestCase
@@ -348,3 +350,21 @@ class TimePropertyTest(SimpleTestCase):
                     getattr(obj, property_name),
                     datetime(1970, 1, 1, 0, 0, 1, tzinfo=UTC),
                 )
+
+
+class MilestoneSchemaTest(SimpleTestCase):
+    def test_milestone_db_columns_match_trac_sql(self):
+        sql = Path(__file__).with_name("trac.sql").read_text()
+        match = re.search(
+            r"CREATE TABLE public\.milestone \((.*?)\);",
+            sql,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(match)
+        table_columns = {
+            line.strip().split()[0].strip('"')
+            for line in match.group(1).splitlines()
+            if line.strip()
+        }
+        model_columns = {field.column for field in Milestone._meta.concrete_fields}
+        self.assertEqual(model_columns, table_columns)
