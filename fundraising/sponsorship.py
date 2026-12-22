@@ -244,7 +244,7 @@ PLANS = [
         "membership_level": PLATINUM_MEMBERSHIP,
         "first_sponsor": _("Be our first Platinum sponsor"),
         "company_profile": _("Established companies"),
-        "highlighted_benefit_count": 3,
+        "highlighted_benefit_count": 2,
         "includes": _("Gold"),
         "name": _("Platinum"),
         "price": "30,000",
@@ -259,7 +259,6 @@ PLANS = [
         ),
         "overview_highlights": [
             _("Your logo on Community and About pages"),
-            _("Up to 2 Django News ads per year"),
             _("Up to 7 social media posts per year"),
         ],
         "detail_highlights": [
