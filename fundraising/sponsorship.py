@@ -142,7 +142,7 @@ PLANS = [
         "membership_level": DIAMOND_MEMBERSHIP,
         "first_sponsor": _("Be our first Diamond sponsor"),
         "company_profile": _("Large organizations"),
-        "highlighted_benefit_count": 5,
+        "highlighted_benefit_count": 4,
         "includes": _("Platinum"),
         "name": _("Diamond"),
         "price": "100,000",
@@ -156,9 +156,8 @@ PLANS = [
             "ecosystem."
         ),
         "overview_highlights": [
-            _("Recognition in release notes and the website footer"),
             _("Yearly meetings with Django leadership"),
-            _("Up to 4 Django News ads per year"),
+            _("Recognition in release notes and the website footer"),
         ],
         "detail_highlights": [
             _("Recognition in release notes and the website footer"),
