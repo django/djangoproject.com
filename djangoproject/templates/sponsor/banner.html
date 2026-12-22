@@ -53,7 +53,7 @@
       {% for level in levels %}
         <article class="plan-card">
           <h3>{{ level.name }}</h3>
-          <p class="plan-price">${{ level.amount|intcomma }}<span>/ {{ level.period }} · USD</span></p>
+          <p class="plan-price">${{ level.amount|intcomma }} <span>/ {{ level.period }} · USD</span></p>
           <p>{{ level.blurb }}</p>
           <ul><li>{% translate "A banner with your title, message, and link." %}</li><li>{% translate "A listing as a supporter of the DSF." %}</li></ul>
           <a href="?level={{ level.slug }}#contact" class="plan-button">{% blocktranslate with name=level.name|lower %}Sponsor for {{ name }}{% endblocktranslate %} →</a>
