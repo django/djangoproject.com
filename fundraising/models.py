@@ -172,6 +172,11 @@ class SponsorshipInquiry(models.Model):
     email = models.EmailField()
     message = models.TextField()
     membership_level = models.IntegerField(choices=MEMBERSHIP_LEVELS)
+    djangocon_add_on = models.BooleanField(
+        _("DjangoCon add-on"),
+        default=False,
+        help_text=_("They asked about adding sponsorship of the three DjangoCons."),
+    )
     created = models.DateTimeField(auto_now_add=True)
     corporate_member = models.ForeignKey(
         CorporateMember,

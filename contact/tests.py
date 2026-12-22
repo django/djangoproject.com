@@ -262,6 +262,56 @@ class PlanSponsorshipTests(ReleaseMixin, TestCase):
             SPONSORED_FELLOW_MEMBERSHIP,
         )
 
+    def test_inquiry_with_the_djangocon_add_on(self):
+        for slug in ("fellow", "diamond"):
+            with self.subTest(slug=slug), patch_captcha():
+                mail.outbox.clear()
+                self.client.post(
+                    f"/sponsor/plans/{slug}/",
+                    {
+                        "name": "Sponsor",
+                        "email": "sponsor@example.com",
+                        "body": "Tell me more.",
+                        "djangocon_add_on": "on",
+                        "captcha": "TESTING",
+                    },
+                )
+                message = mail.outbox[0]
+                self.assertTrue(message.subject.endswith(" + DjangoCon sponsorship"))
+                self.assertIn(
+                    "Add-on: DjangoCon sponsorship (+$25,000 / year)\n", message.body
+                )
+                self.assertTrue(SponsorshipInquiry.objects.first().djangocon_add_on)
+
+    def test_add_on_is_optional(self):
+        with patch_captcha():
+            self.client.post(
+                "/sponsor/plans/diamond/",
+                {
+                    "name": "Sponsor",
+                    "email": "sponsor@example.com",
+                    "body": "Tell me more.",
+                    "captcha": "TESTING",
+                },
+            )
+        self.assertNotIn("Add-on", mail.outbox[0].body)
+        self.assertFalse(SponsorshipInquiry.objects.get().djangocon_add_on)
+
+    def test_add_on_is_ignored_for_plans_without_it(self):
+        with patch_captcha():
+            self.client.post(
+                "/sponsor/plans/platinum/",
+                {
+                    "name": "Sponsor",
+                    "email": "sponsor@example.com",
+                    "body": "Tell me more.",
+                    "djangocon_add_on": "on",
+                    "captcha": "TESTING",
+                },
+            )
+        self.assertNotIn("Add-on", mail.outbox[0].body)
+        self.assertFalse(SponsorshipInquiry.objects.get().djangocon_add_on)
+
     def test_invalid_inquiry_preserves_message_and_shows_errors(self):
         with patch_captcha():
             response = self.client.post(

@@ -59,6 +59,19 @@ class TestSponsor(ReleaseMixin, TestCase):
                 self.assertContains(detail, 'href="#contact"')
                 self.assertContains(detail, reverse("sponsor_prospectus_plans"))
 
+    def test_only_the_top_two_plans_offer_the_djangocon_add_on(self):
+        overview = self.client.get(reverse("sponsor"))
+        for plan in PLANS:
+            offered = plan["slug"] in ("fellow", "diamond")
+            url = reverse("sponsor_plan", kwargs={"slug": plan["slug"]})
+            detail = self.client.get(url)
+            with self.subTest(slug=plan["slug"]):
+                self.assertContains(overview, f'{url}#add-on"', count=int(offered))
+                self.assertContains(detail, "+$25,000", count=2 if offered else 0)
+                self.assertContains(
+                    detail, 'name="djangocon_add_on"', count=1 if offered else 0
+                )
+
     def test_plan_page_leads_with_the_highlights(self):
         """
         The card highlights are the curated pitch, so the detail page repeats

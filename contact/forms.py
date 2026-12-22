@@ -137,15 +137,27 @@ class PlanSponsorshipForm(FoundationContactForm):
         super().__init__(*args, **kwargs)
         self.plan = plan
         self.fields.pop("message_subject")
+        if add_on := plan.get("add_on"):
+            self.fields["djangocon_add_on"] = forms.BooleanField(
+                required=False,
+                label=_("Add %(name)s for +$%(price)s per year (optional)") % add_on,
+            )
         self.fields["body"].widget.attrs["placeholder"] = _(
             "Tell us about your organization and what you'd like to know about "
             "sponsoring Django."
         )
 
+    @property
+    def wants_add_on(self):
+        return self.cleaned_data.get("djangocon_add_on", False)
+
     def subject(self):
-        return (
+        subject = (
             f"[Django sponsorship] {self.plan['name']}: ${self.plan['price']}+ / year"
         )
+        if self.wants_add_on:
+            subject += f" + {self.plan['add_on']['name']}"
+        return subject
 
     def message(self):
         """
@@ -157,14 +169,19 @@ class PlanSponsorshipForm(FoundationContactForm):
         plan_url = self.request.build_absolute_uri(
             reverse("sponsor_plan", kwargs={"slug": self.plan["slug"]})
         )
+        add_on = ""
+        if self.wants_add_on:
+            add_on = "Add-on: {name} (+${price} / year)\n".format(**self.plan["add_on"])
         return (
             "From: {name} <{email}>\n"
             "Plan: {plan} (${price}+ / year)\n"
+            "{add_on}"
             "Page: {plan_url}\n\n"
             "{body}"
         ).format(
             plan=self.plan["name"],
             price=self.plan["price"],
+            add_on=add_on,
             plan_url=plan_url,
             **self.cleaned_data,
         )

@@ -227,6 +227,14 @@
   }
   .plan-highlights li { margin: 0 0 10px; }
   .plan-highlights li:last-child { margin-bottom: 0; }
+  .plan-add-on { padding: 24px; border: 1px dashed var(--primary-accent); border-radius: 8px; }
+  .plan-add-on h2 { margin: 0 0 8px; font-size: 22px; }
+  .plan-add-on .plan-price { margin: 0 0 12px; font-size: 28px; }
+  .plan-add-on > p { margin: 0 0 8px; text-wrap: balance; }
+  .plan-add-on > p:last-child { margin-bottom: 0; }
+  .plan-card-add-on strong { display: block; }
+  .plan-add-on-choice { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .plan-add-on-choice input { flex: none; width: auto; margin: 5px 0 0; }
   .sponsor-overview-hero { padding-top: 38px; }
   .sponsor-overview-hero .sponsor-intro { padding: 0; }
   .sponsor-overview-hero .plan-sidebar .sponsor-section { padding: 0; margin: 0; border: 0; }
