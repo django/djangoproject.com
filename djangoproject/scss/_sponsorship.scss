@@ -156,6 +156,8 @@
   .plan-price { color: var(--primary-accent); font-size: clamp(28px, 3.2vw, 42px); font-weight: 700; line-height: 1.15; margin: 0 0 24px; letter-spacing: -.025em; }
   .plan-price span { color: var(--body-fg); font-size: 13px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
   .plan-tagline { font-size: 17px; min-height: 3em; }
+  // Balanced so a tagline never leaves one word alone on its last line.
+  .plan-tagline, .plan-hero h1 { text-wrap: balance; }
   .plan-card ul { padding-left: 18px; margin: 0 0 26px; }
   .plan-card li { margin-bottom: 12px; font-size: 14px; }
   .plan-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 13px 17px; border: 1px solid var(--primary-accent); border-radius: 5px; font-size: 14px; font-weight: 700; text-decoration: none; line-height: 1.5; box-sizing: border-box; height: auto; background: transparent; color: var(--link-color); cursor: pointer; text-align: center; }
