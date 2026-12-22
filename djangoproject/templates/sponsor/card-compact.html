@@ -1,7 +1,7 @@
 {% load i18n %}
 <article class="plan-card plan-card-compact" id="plan-{{ plan.slug }}">
   <h3>{{ plan.name }}</h3>
-  <p class="plan-price">${{ plan.price }}+<span>{% translate "/ year" %}</span></p>
+  <p class="plan-price">${{ plan.price }}+ <span>{% translate "/ year" %}</span></p>
   <p class="plan-tagline">{{ plan.tagline }}</p>
   <ul class="plan-compact-benefits">
     {% for benefit in plan.overview_highlights %}<li>{{ benefit }}</li>{% endfor %}

@@ -147,14 +147,14 @@
   .plan-card.plan-card-compact h3 { margin: 0 0 12px; font-size: 22px; }
   .plan-card-compact .plan-price { font-size: 26px; margin: 0 0 10px; }
   .plan-card-compact .plan-tagline { min-height: 0; margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
-  .plan-card-compact .plan-price span { display: inline; margin: 0 0 0 5px; font-size: 12px; }
+  .plan-card-compact .plan-price span { font-size: 12px; }
   .plan-card.plan-card-compact .plan-compact-benefits { display: none; padding-left: 16px; margin: 0 0 14px; }
   .plan-card-compact li { margin-bottom: 6px; font-size: 14px; line-height: 1.5; }
   .plan-button.plan-compact-link { padding: 10px 14px; font-size: 13px; }
   .plan-card { display: flex; flex-direction: column; padding: 28px; border: 1px solid var(--dark-hairline-color); border-radius: 8px; background: var(--body-bg); }
   .plan-card h3 { margin: 0 0 20px; font-size: 22px; }
   .plan-price { color: var(--primary-accent); font-size: clamp(28px, 3.2vw, 42px); font-weight: 700; line-height: 1.15; margin: 0 0 24px; letter-spacing: -.025em; }
-  .plan-price span { display: block; color: var(--body-fg); font-size: 13px; font-weight: 400; letter-spacing: 0; margin-top: 8px; }
+  .plan-price span { color: var(--body-fg); font-size: 13px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
   .plan-tagline { font-size: 17px; min-height: 3em; }
   .plan-card ul { padding-left: 18px; margin: 0 0 26px; }
   .plan-card li { margin-bottom: 12px; font-size: 14px; }
@@ -172,6 +172,8 @@
     row-gap: 12px;
   }
   .plan-grid > .plan-card > * { margin-top: 0; margin-bottom: 0; }
+  // Sized so "/ year" fits beside the longest price.
+  .plan-grid > .plan-card > .plan-price { font-size: clamp(24px, 2.65vw, 35px); }
   .plan-grid .plan-tagline { min-height: 0; }
   .plan-grid .plan-card li:first-child { margin-top: 0; }
   .plan-grid .plan-card li:last-child { margin-bottom: 0; }
@@ -279,11 +281,21 @@
   .sponsor-next { padding: 30px; background: var(--sidebar-bg); border-radius: 8px; }
   .sponsor-next ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; padding-left: 20px; }
   .sponsor-next li p { font-size: 14px; margin-top: 8px; }
+  // Four columns are too narrow here, so the compact cards get their own row.
+  @media (max-width: 1100px) {
+    .plan-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .plan-grid > .plan-card > .plan-price { font-size: clamp(24px, 3.5vw, 35px); }
+    .plan-grid > .plan-card > .plan-button { padding-right: 10px; padding-left: 10px; }
+    .plan-stack { flex-direction: row; gap: 20px; grid-column: 1 / -1; grid-row: auto; }
+    .plan-stack > .plan-card { flex: 1 1 0; }
+  }
   @media (max-width: 1000px) { .plan-card { padding: 20px; } .plan-grid > .plan-card:first-child { padding-top: 17px; } .sponsor-banner-offer { grid-template-columns: 1fr; } .plan-hero, .plan-details { gap: 30px; } }
   @media (max-width: 700px) {
     .plan-grid { grid-template-rows: none; }
     .plan-grid > .plan-card { grid-row: auto; grid-template-rows: none; }
-    .plan-stack { grid-row: auto; }
+    .plan-grid > .plan-card > .plan-price { font-size: 30px; }
+    .plan-stack { flex-direction: column; gap: 8px; }
+    .plan-stack > .plan-card { flex: 0 0 auto; }
     .plan-card.plan-card-compact .plan-compact-benefits { display: block; }
     .sponsor-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .plan-benefit-groups, .plan-grid, .plan-hero, .plan-details, .sponsor-next ol { grid-template-columns: 1fr; }
