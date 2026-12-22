@@ -263,7 +263,11 @@ class PlanSponsorshipTests(ReleaseMixin, TestCase):
         )
 
     def test_inquiry_with_the_djangocon_add_on(self):
-        for slug in ("fellow", "diamond"):
+        name = "Every DjangoCon on Earth sponsorship"
+        for slug, plan, total in (
+            ("fellow", "Sponsored Fellow", "225,000"),
+            ("diamond", "Diamond", "125,000"),
+        ):
             with self.subTest(slug=slug), patch_captcha():
                 mail.outbox.clear()
                 self.client.post(
@@ -272,15 +276,17 @@ class PlanSponsorshipTests(ReleaseMixin, TestCase):
                         "name": "Sponsor",
                         "email": "sponsor@example.com",
                         "body": "Tell me more.",
-                        "djangocon_add_on": "on",
+                        "sponsorship": "plan-add-on",
                         "captcha": "TESTING",
                     },
                 )
                 message = mail.outbox[0]
-                self.assertTrue(message.subject.endswith(" + DjangoCon sponsorship"))
-                self.assertIn(
-                    "Add-on: DjangoCon sponsorship (+$25,000 / year)\n", message.body
+                self.assertEqual(
+                    message.subject,
+                    f"[Django sponsorship] {plan} + {name}: ${total}+ / year",
                 )
+                self.assertIn(f"Add-on: {name} (+$25,000 / year)\n", message.body)
+                self.assertIn(f"Total: ${total}+ / year\n", message.body)
                 self.assertTrue(SponsorshipInquiry.objects.first().djangocon_add_on)
 
     def test_add_on_is_optional(self):
@@ -291,6 +297,7 @@ class PlanSponsorshipTests(ReleaseMixin, TestCase):
                     "name": "Sponsor",
                     "email": "sponsor@example.com",
                     "body": "Tell me more.",
+                    "sponsorship": "plan",
                     "captcha": "TESTING",
                 },
             )
@@ -305,7 +312,7 @@ class PlanSponsorshipTests(ReleaseMixin, TestCase):
                     "name": "Sponsor",
                     "email": "sponsor@example.com",
                     "body": "Tell me more.",
-                    "djangocon_add_on": "on",
+                    "sponsorship": "plan-add-on",
                     "captcha": "TESTING",
                 },
             )

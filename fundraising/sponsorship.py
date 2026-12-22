@@ -19,7 +19,7 @@ from members.models import (
 # Optional extra for the plans that set "add_on". Its price is on top of the
 # plan's. DjangoCon Africa runs every two years, so don't promise it yearly.
 DJANGOCON_ADD_ON = {
-    "name": _("DjangoCon sponsorship"),
+    "name": _("Every DjangoCon on Earth sponsorship"),
     "price": "25,000",
     "value": "50,000",
     "summary": _(

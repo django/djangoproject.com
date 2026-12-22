@@ -67,9 +67,9 @@ class TestSponsor(ReleaseMixin, TestCase):
             detail = self.client.get(url)
             with self.subTest(slug=plan["slug"]):
                 self.assertContains(overview, f'{url}#add-on"', count=int(offered))
-                self.assertContains(detail, "+$25,000", count=2 if offered else 0)
+                self.assertContains(detail, "+$25,000", count=int(offered))
                 self.assertContains(
-                    detail, 'name="djangocon_add_on"', count=1 if offered else 0
+                    detail, '<select name="sponsorship"', count=int(offered)
                 )
 
     def test_plan_page_leads_with_the_highlights(self):
