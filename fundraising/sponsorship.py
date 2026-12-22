@@ -258,11 +258,11 @@ PLANS = [
             "support for Django."
         ),
         "overview_highlights": [
-            _("Your logo on Download and Documentation pages"),
+            _("Download and Documentation placement, space permitting"),
             _("Up to 7 social media posts per year"),
         ],
         "detail_highlights": [
-            _("Your logo on Download and Documentation pages"),
+            _("Download and Documentation placement, space permitting"),
             _("Up to 2 Django News ads per year"),
             _("Up to 7 social media posts per year"),
         ],
