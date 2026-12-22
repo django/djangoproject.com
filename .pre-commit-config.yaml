@@ -42,7 +42,7 @@ repos:
           - id: black
 
     - repo: https://github.com/rbubley/mirrors-prettier
-      rev: v3.10.2
+      rev: v3.10.3
       hooks:
           - id: prettier
             # https://github.com/rbubley/mirrors-prettier/issues/3
@@ -56,7 +56,7 @@ repos:
           - id: flake8
 
     - repo: https://github.com/astral-sh/ruff-pre-commit
-      rev: v0.17.6
+      rev: v0.17.7
       hooks:
           - id: ruff-check
             args: ["--fix", "--show-fixes"]
@@ -84,7 +84,7 @@ repos:
           - id: pyproject-fmt
 
     - repo: https://github.com/astral-sh/uv-pre-commit
-      rev: 0.13.13
+      rev: 0.13.15
       hooks:
           - name: Check lock file
             id: uv-lock
