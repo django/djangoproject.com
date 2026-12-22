@@ -7,6 +7,15 @@ Editable pricing is tracked separately in issue #2815.
 
 from django.utils.translation import gettext_lazy as _
 
+from members.models import (
+    BRONZE_MEMBERSHIP,
+    DIAMOND_MEMBERSHIP,
+    GOLD_MEMBERSHIP,
+    PLATINUM_MEMBERSHIP,
+    SILVER_MEMBERSHIP,
+    SPONSORED_FELLOW_MEMBERSHIP,
+)
+
 # Each plan sets its bullets for both places it appears:
 #
 # - overview_highlights: the plan card on /sponsor/. The card also says
@@ -24,6 +33,7 @@ from django.utils.translation import gettext_lazy as _
 PLANS = [
     {
         "slug": "fellow",
+        "membership_level": SPONSORED_FELLOW_MEMBERSHIP,
         "first_sponsor": _("Be our first Fellowship sponsor"),
         "company_profile": _("Large organizations funding core development"),
         "highlighted_benefit_count": 2,
@@ -129,6 +139,7 @@ PLANS = [
     },
     {
         "slug": "diamond",
+        "membership_level": DIAMOND_MEMBERSHIP,
         "first_sponsor": _("Be our first Diamond sponsor"),
         "company_profile": _("Large organizations"),
         "highlighted_benefit_count": 5,
@@ -231,6 +242,7 @@ PLANS = [
     },
     {
         "slug": "platinum",
+        "membership_level": PLATINUM_MEMBERSHIP,
         "first_sponsor": _("Be our first Platinum sponsor"),
         "company_profile": _("Established companies"),
         "highlighted_benefit_count": 3,
@@ -322,6 +334,7 @@ PLANS = [
     },
     {
         "slug": "gold",
+        "membership_level": GOLD_MEMBERSHIP,
         "first_sponsor": _("Be our first Gold sponsor"),
         "company_profile": _("Growing product companies"),
         "highlighted_benefit_count": 3,
@@ -405,6 +418,7 @@ PLANS = [
     },
     {
         "slug": "silver",
+        "membership_level": SILVER_MEMBERSHIP,
         "first_sponsor": _("Be our first Silver sponsor"),
         "company_profile": _("Small and growing companies"),
         "highlighted_benefit_count": 2,
@@ -476,6 +490,7 @@ PLANS = [
     },
     {
         "slug": "bronze",
+        "membership_level": BRONZE_MEMBERSHIP,
         "first_sponsor": _("Be our first Bronze sponsor"),
         "company_profile": _("Small businesses and teams"),
         "highlighted_benefit_count": 4,
