@@ -43,7 +43,7 @@
         {% else %}
           <p class="sponsor-eyebrow">{% translate "Be the first" %}</p>
         {% endif %}
-        <p class="plan-price">${{ plan.price }}<span>{% translate "+ / year" %} · USD</span></p>
+        <p class="plan-price">${{ plan.price }}+<span>{% translate "/ year" %} · USD</span></p>
         <p>{% translate "Support Django through corporate membership in the Django Software Foundation." %}</p>
         <a class="plan-button plan-button-primary" href="#contact">{% if plan_has_sponsors %}{% blocktranslate with name=plan.name %}Become a {{ name }} sponsor{% endblocktranslate %}{% else %}{{ plan.first_sponsor }}{% endif %} →</a>
         <a href="#contact">{% translate "Talk to the Foundation first" %}</a>

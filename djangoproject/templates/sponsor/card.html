@@ -1,10 +1,10 @@
 {% load i18n %}
 <article class="plan-card" id="plan-{{ plan.slug }}">
   <h3>{{ plan.name }}</h3>
-  <p class="plan-price">${{ plan.price }}<span>{% translate "+ / year" %}</span></p>
+  <p class="plan-price">${{ plan.price }}+<span>{% translate "/ year" %}</span></p>
   <p class="plan-tagline">{{ plan.tagline }}</p>
-  <p class="sponsor-note plan-company-profile"><strong>{% translate "Suggested for:" %}</strong> {{ plan.company_profile }}</p>
   <div class="plan-card-features">
+    <p class="sponsor-note plan-company-profile"><strong>{% translate "Suggested for:" %}</strong> {{ plan.company_profile }}</p>
     <ul>
       {% for benefit in plan.overview_highlights %}<li>{{ benefit }}</li>{% endfor %}
       {% if plan.includes %}<li><strong>{% blocktranslate with name=plan.includes %}Everything in {{ name }}{% endblocktranslate %}</strong></li>{% endif %}
