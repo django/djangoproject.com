@@ -16,6 +16,18 @@ from members.models import (
     SPONSORED_FELLOW_MEMBERSHIP,
 )
 
+# Optional extra for the plans that set "add_on". Its price is on top of the
+# plan's. DjangoCon Africa runs every two years, so don't promise it yearly.
+DJANGOCON_ADD_ON = {
+    "name": _("Every DjangoCon on Earth sponsorship"),
+    "price": "25,000",
+    "value": "50,000",
+    "summary": _(
+        "Top-level sponsorship of DjangoCon US and DjangoCon Europe every year, and "
+        "of DjangoCon Africa, which runs every two years"
+    ),
+}
+
 # Each plan sets its bullets for both places it appears:
 #
 # - overview_highlights: the plan card on /sponsor/. The card also says
@@ -37,6 +49,7 @@ PLANS = [
         "first_sponsor": _("Be our first Fellowship sponsor"),
         "company_profile": _("Large organizations funding core development"),
         "highlighted_benefit_count": 2,
+        "add_on": DJANGOCON_ADD_ON,
         "includes": _("Diamond"),
         "name": _("Sponsored Fellow"),
         "price": "200,000",
@@ -149,6 +162,7 @@ PLANS = [
         "first_sponsor": _("Be our first Diamond sponsor"),
         "company_profile": _("Large organizations"),
         "highlighted_benefit_count": 4,
+        "add_on": DJANGOCON_ADD_ON,
         "includes": _("Platinum"),
         "name": _("Diamond"),
         "price": "100,000",

@@ -137,15 +137,41 @@ class PlanSponsorshipForm(FoundationContactForm):
         super().__init__(*args, **kwargs)
         self.plan = plan
         self.fields.pop("message_subject")
+        if add_on := plan.get("add_on"):
+            self.fields["sponsorship"] = forms.ChoiceField(
+                required=False,
+                widget=forms.RadioSelect,
+                label=_("Sponsorship"),
+                initial="plan",
+                choices=[
+                    ("plan", f"{plan['name']}: ${plan['price']}+"),
+                    (
+                        "plan-add-on",
+                        f"{plan['name']} + {add_on['name']}: ${self.total_price}+",
+                    ),
+                ],
+            )
         self.fields["body"].widget.attrs["placeholder"] = _(
             "Tell us about your organization and what you'd like to know about "
             "sponsoring Django."
         )
 
+    @property
+    def total_price(self):
+        """The plan and its add-on together, formatted like the plan prices."""
+        prices = [self.plan["price"], self.plan["add_on"]["price"]]
+        return f"{sum(int(price.replace(',', '')) for price in prices):,}"
+
+    @property
+    def wants_add_on(self):
+        return self.cleaned_data.get("sponsorship") == "plan-add-on"
+
     def subject(self):
-        return (
-            f"[Django sponsorship] {self.plan['name']}: ${self.plan['price']}+ / year"
-        )
+        name, price = self.plan["name"], self.plan["price"]
+        if self.wants_add_on:
+            name = f"{name} + {self.plan['add_on']['name']}"
+            price = self.total_price
+        return f"[Django sponsorship] {name}: ${price}+ / year"
 
     def message(self):
         """
@@ -157,14 +183,21 @@ class PlanSponsorshipForm(FoundationContactForm):
         plan_url = self.request.build_absolute_uri(
             reverse("sponsor_plan", kwargs={"slug": self.plan["slug"]})
         )
+        add_on = ""
+        if self.wants_add_on:
+            add_on = (
+                "Add-on: {name} (+${price} / year)\nTotal: ${total}+ / year\n"
+            ).format(total=self.total_price, **self.plan["add_on"])
         return (
             "From: {name} <{email}>\n"
             "Plan: {plan} (${price}+ / year)\n"
+            "{add_on}"
             "Page: {plan_url}\n\n"
             "{body}"
         ).format(
             plan=self.plan["name"],
             price=self.plan["price"],
+            add_on=add_on,
             plan_url=plan_url,
             **self.cleaned_data,
         )

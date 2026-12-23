@@ -195,6 +195,8 @@
   .plan-contact { max-width: 740px; margin: 40px auto 0; scroll-margin-top: 24px; }
   .plan-contact form > div { margin-bottom: 20px; }
   .plan-contact input, .plan-contact textarea { box-sizing: border-box; max-width: 100%; }
+  .plan-contact fieldset label { display: flex; align-items: flex-start; }
+  .plan-contact fieldset input { flex: none; margin-top: 5px; }
   .plan-form-errors { border-left: 3px solid var(--error-fg); padding-left: 16px; }
   .sponsor-breadcrumb { font-size: 14px; margin: 25px 0 45px; }
   .sponsor-breadcrumb span { padding: 0 12px; }
@@ -227,6 +229,12 @@
   }
   .plan-highlights li { margin: 0 0 10px; }
   .plan-highlights li:last-child { margin-bottom: 0; }
+  .plan-add-on { padding: 24px; border: 1px dashed var(--primary-accent); border-radius: 8px; }
+  .plan-add-on h2 { margin: 0 0 8px; font-size: 22px; }
+  .plan-add-on .plan-price { margin: 0 0 12px; font-size: 28px; }
+  .plan-add-on > p { margin: 0 0 8px; text-wrap: balance; }
+  .plan-add-on > p:last-child { margin-bottom: 0; }
+  .plan-card-add-on strong { display: block; }
   .sponsor-overview-hero { padding-top: 38px; }
   .sponsor-overview-hero .sponsor-intro { padding: 0; }
   .sponsor-overview-hero .plan-sidebar .sponsor-section { padding: 0; margin: 0; border: 0; }

@@ -19,6 +19,17 @@
           </ul>
         </section>
       {% endif %}
+      {% if plan.add_on %}
+        <section class="plan-distinction" id="add-on" aria-labelledby="add-on-heading">
+          <p class="sponsor-eyebrow">{% translate "Optional add-on" %}</p>
+          <div class="plan-add-on">
+            <h2 id="add-on-heading">{{ plan.add_on.name }}</h2>
+            <p class="plan-price">+${{ plan.add_on.price }} <span>{% translate "/ year" %} · USD</span></p>
+            <p>{{ plan.add_on.summary }}.</p>
+            <p class="sponsor-note">{% blocktranslate with value=plan.add_on.value %}About ${{ value }} in value.{% endblocktranslate %}</p>
+          </div>
+        </section>
+      {% endif %}
       <section class="plan-distinction" aria-labelledby="benefits-heading">
         <p class="sponsor-eyebrow" id="benefits-heading">{% translate "Your membership in detail" %}</p>
         <div class="plan-benefit-rows">
@@ -137,6 +148,7 @@
           {{ form.captcha.errors }}
         </div>
       {% endif %}
+      {% if form.sponsorship %}<div>{{ form.sponsorship.as_field_group }}</div>{% endif %}
       <div>{{ form.name.as_field_group }}</div>
       <div>{{ form.email.as_field_group }}</div>
       <div>{{ form.body.as_field_group }}</div>
