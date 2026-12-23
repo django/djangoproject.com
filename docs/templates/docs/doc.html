@@ -107,6 +107,12 @@
     </ul>
   </div>
 
+  {% block toc-link %}
+    {% if doc.toc|has_toc_sections %}
+      <a href="#toc-header" class="toc-link"><i class="icon icon-chevron-down"></i> {% translate "Contents" %}</a>
+    {% endif %}
+  {% endblock toc-link %}
+
   {% block body %}
     <article id="docs-content">
       {{ doc.body|safe }}
@@ -134,7 +140,7 @@
     {% donation_snippet %}
 
     {% block toc-wrapper %}
-      <h3>{% translate "Contents" %}</h3>
+      <h3 id="toc-header">{% translate "Contents" %}</h3>
       {% block toc %}
         {{ doc.toc|safe }}
       {% endblock toc %}
