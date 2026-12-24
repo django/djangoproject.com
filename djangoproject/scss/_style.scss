@@ -3457,7 +3457,6 @@ hr {
 
     .description {
         margin-left: 5%;
-        width: 100%;
         float: none;
         margin-top: 30px;
 
@@ -3595,65 +3594,55 @@ form .footnote {
     text-align: left;
 }
 
-.heroes-section {
-    overflow: hidden;
+.heroes-section .heroes {
+    h3 {
+        text-align: center;
+    }
 
-    .heroes {
-        clear: both;
+    .hero-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
 
-        h3 {
-            clear: both;
-            text-align: center;
-        }
-
-        .hero {
-            width: 30%;
-            background-color: var(--logo-bg);
-            border-radius: 10px;
-            margin: 5px;
-            position: relative;
-            height: auto;
-
-            div {
-                width: 100%;
-            }
-        }
-
-        .hero-logo {
-            height: 170px;
-            line-height: 170px;
-
-            img {
-                vertical-align: middle;
-            }
-        }
-
-        .hero-name {
-            min-height: 87px;
-            vertical-align: top;
-            margin-bottom: 5px;
-        }
-
-        div {
-            float: left;
-            text-align: center;
-            width: 100%;
-
-            img {
-                max-width: 90%;
-                max-height: 170px;
-            }
-        }
-
-        .no-logo-hero {
-            min-height: 60px;
-            margin-right: 24px;
-            width: auto;
+        @media (max-width: 700px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
-    .pagination {
-        clear: both;
+    .hero {
+        background-color: var(--logo-bg);
+        border-radius: 10px;
+        padding: 0 8px 5px;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .hero-logo {
+        height: 170px;
+        line-height: 170px;
+
+        img {
+            max-width: 100%;
+            max-height: 170px;
+            height: auto;
+            vertical-align: middle;
+        }
+    }
+
+    .hero-name {
+        min-height: 87px;
+        margin-top: 12px;
+    }
+
+    .donor-roll {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 24px;
+        overflow-wrap: anywhere;
+    }
+
+    .no-logo-hero {
+        min-height: 60px;
     }
 }
 
