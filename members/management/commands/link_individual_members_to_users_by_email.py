@@ -14,6 +14,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         with transaction.atomic():
-            count = IndividualMember.match_and_set_users_by_email()
+            count = (
+                IndividualMember.match_and_set_users_by_case_insensitive_unique_email()
+            )
         if not options["no_logging"]:
             self.stdout.write(f"Updated: {count}")

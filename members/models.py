@@ -6,6 +6,8 @@ from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.mail import send_mail
 from django.db import models, transaction
+from django.db.models import Count, Index, OuterRef, QuerySet, Subquery
+from django.db.models.functions import Upper
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.template.loader import render_to_string
@@ -17,6 +19,7 @@ from django_hosts import reverse
 from sorl.thumbnail import ImageField
 
 from djangoproject.thumbnails import LogoThumbnailMixin
+from users.models import UserProxy
 
 User = get_user_model()
 
@@ -55,6 +58,29 @@ class IndividualMemberAccountInviteSendMailStatus(StrEnum):
     SKIPPED = "SKIPPED"
 
 
+class IndividualMemberQuerySet(QuerySet):
+    def annotate_upper_email(self):
+        return self.annotate(upper_email=Upper("email"))
+
+    def annotate_case_insensitive_email_match_count(self):
+        return self.annotate(
+            case_insensitive_email_match_count=Subquery(
+                IndividualMember.objects.annotate_upper_email()
+                .filter(upper_email=OuterRef("upper_email"))
+                .values("upper_email")
+                .annotate(case_insensitive_email_match_count=Count("id"))
+                .values("case_insensitive_email_match_count")[:1]
+            ),
+        )
+
+    def exclude_case_insensitive_duplicate_emails(self):
+        return (
+            self.annotate_upper_email()
+            .annotate_case_insensitive_email_match_count()
+            .filter(case_insensitive_email_match_count=1)
+        )
+
+
 class IndividualMember(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -81,8 +107,13 @@ class IndividualMember(models.Model):
         db_index=True,
     )
 
+    objects = IndividualMemberQuerySet.as_manager()
+
     class Meta:
         ordering = ["name"]
+        indexes = [
+            Index(Upper("email"), name="ind_member_upper_email_idx"),
+        ]
         permissions = [
             (
                 "send_account_invite_mail",
@@ -91,17 +122,27 @@ class IndividualMember(models.Model):
         ]
 
     @classmethod
-    def match_and_set_users_by_email(cls):
+    def match_and_set_users_by_case_insensitive_unique_email(cls):
         updated_count = 0
-        queryset = cls.objects.filter(user_id__isnull=True)
+        queryset = (
+            cls.objects.filter(user_id__isnull=True)
+            .exclude_case_insensitive_duplicate_emails()
+            .annotate_upper_email()
+        )
         # Wait for other active transactions to prevent race conditions.
         queryset = queryset.select_for_update(nowait=False)
-        users_queryset = User.objects.filter(
-            email__in=queryset.values_list("email", flat=True),
+        users_queryset = (
+            UserProxy.objects.exclude_case_insensitive_duplicate_emails()
+            .annotate_upper_email()
+            .filter(
+                upper_email__in=queryset.values_list("upper_email", flat=True),
+            )
         )
         for user in users_queryset.iterator():
             with transaction.atomic():
-                updated_count += cls.objects.filter(email=user.email).update(user=user)
+                updated_count += cls.objects.filter(email__iexact=user.email).update(
+                    user=user
+                )
         return updated_count
 
     @classmethod

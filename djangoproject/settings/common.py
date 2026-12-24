@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "releases",
     "svntogit",
     "tracdb",
+    "users",
     "fundraising",
     "django_recaptcha",
     "registration",

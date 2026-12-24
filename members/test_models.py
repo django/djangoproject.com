@@ -43,32 +43,107 @@ class IndividualMemberTests(TestCase):
         self.member.member_until = date.today()
         self.assertFalse(self.member.is_active)
 
-    def test_match_and_set_users_by_email(self):
+    def test_exclude_case_insensitive_duplicate_emails(self):
+        individual_member_1 = IndividualMember.objects.create(
+            name="Individual Member 1",
+            email="member1@example.com",
+        )
+        individual_member_2 = IndividualMember.objects.create(
+            name="Individual Member 2",
+            email="member2@example.com",
+        )
+        individual_member_2_duplicate_1 = IndividualMember.objects.create(
+            name="Individual Member 2 - Duplicate 1",
+            email="Member2@example.com",
+        )
+        individual_member_3 = IndividualMember.objects.create(
+            name="Individual Member 3",
+            email="member3@example.com",
+        )
+        individual_member_3_duplicate_1 = IndividualMember.objects.create(
+            name="Individual Member 3 - Duplicate 1",
+            email="Member3@example.com",
+        )
+        individual_member_3_duplicate_2 = IndividualMember.objects.create(
+            name="Individual Member 3 - Duplicate 2",
+            email="member3@Example.com",
+        )
+        individual_member_4 = IndividualMember.objects.create(
+            name="Individual Member 4",
+            email="member4@example.com",
+        )
+
+        individual_member_pks = [
+            individual_member_1.pk,
+            individual_member_2.pk,
+            individual_member_2_duplicate_1.pk,
+            individual_member_3.pk,
+            individual_member_3_duplicate_1.pk,
+            individual_member_3_duplicate_2.pk,
+            individual_member_4.pk,
+        ]
+
+        individual_members_base_queryset = IndividualMember.objects.filter(
+            pk__in=individual_member_pks
+        )
+        individual_members_count = individual_members_base_queryset.count()
+        self.assertEqual(individual_members_count, 7)
+        individual_members_with_case_insensitively_unique_emails_queryset = (
+            individual_members_base_queryset.exclude_case_insensitive_duplicate_emails()
+        )
+        individual_members_with_case_insensitively_unique_emails_count = (
+            individual_members_with_case_insensitively_unique_emails_queryset.count()
+        )
+        self.assertEqual(
+            individual_members_with_case_insensitively_unique_emails_count, 2
+        )
+        case_insensitively_unique_emails = list(
+            individual_members_with_case_insensitively_unique_emails_queryset.values_list(
+                "email",
+                flat=True,
+            ),
+        )
+        self.assertIn(individual_member_1.email, case_insensitively_unique_emails)
+        self.assertNotIn(individual_member_2.email, case_insensitively_unique_emails)
+        self.assertNotIn(
+            individual_member_2_duplicate_1.email, case_insensitively_unique_emails
+        )
+        self.assertNotIn(individual_member_3.email, case_insensitively_unique_emails)
+        self.assertNotIn(
+            individual_member_3_duplicate_1.email, case_insensitively_unique_emails
+        )
+        self.assertNotIn(
+            individual_member_3_duplicate_2.email, case_insensitively_unique_emails
+        )
+        self.assertIn(individual_member_4.email, case_insensitively_unique_emails)
+
+    def test_match_and_set_users_by_case_insensitive_unique_email(self):
         members_count = 4
-        user_pk_to_email_mapping = {}
+        user_pk_to_member_email_mapping = {}
         for i in range(members_count):
             username = f"user{i}"
-            email = f"{username}@example.com"
+            user_email = f"{username}@example.com"
+            member_email = f"{username.title()}@Example.com"
             user = User.objects.create_user(
                 username=username,
-                email=email,
+                email=user_email,
                 password="password",
             )
-            user_pk_to_email_mapping[user.pk] = email
+            user_pk_to_member_email_mapping[user.pk] = member_email
             IndividualMember.objects.create(
                 name=f"User {i}",
-                email=email,
+                email=member_email,
             )
         self.assertEqual(
             IndividualMember.objects.filter(
                 user_id__isnull=True,
-                email__in=user_pk_to_email_mapping.values(),
+                email__in=user_pk_to_member_email_mapping.values(),
             ).count(),
             members_count,
         )
-        IndividualMember.match_and_set_users_by_email()
+        IndividualMember.match_and_set_users_by_case_insensitive_unique_email()
         individual_member_queryset = IndividualMember.objects.filter(
-            user_id__in=user_pk_to_email_mapping.keys(),
+            user_id__in=user_pk_to_member_email_mapping.keys(),
         )
         self.assertEqual(
             individual_member_queryset.count(),
@@ -77,8 +152,42 @@ class IndividualMemberTests(TestCase):
         for individual_member in individual_member_queryset.iterator():
             self.assertEqual(
                 individual_member.email,
-                user_pk_to_email_mapping[individual_member.user_id],
+                user_pk_to_member_email_mapping[individual_member.user_id],
             )
+
+    def test_match_and_set_users_by_case_insensitive_unique_email_filters_out_duplicates(
+        self,
+    ):
+        # Case-insensitively duplicate user emails must be filtered out.
+        user_1 = User.objects.create_user(
+            username="user_1",
+            email="user1@example.com",
+        )
+        User.objects.create_user(
+            username="user_1_duplicate_1",
+            email=user_1.email.title(),
+        )
+        IndividualMember.objects.create(
+            name=f"Individual Member 1",
+            email=user_1.email,
+        )
+        # Case-insensitively duplicate individual member emails must be filtered out.
+        user_2 = User.objects.create_user(
+            username="user2",
+            email="user2@example.com",
+        )
+        IndividualMember.objects.create(
+            name=f"Individual Member 2",
+            email=user_2.email,
+        )
+        IndividualMember.objects.create(
+            name=f"Individual Member 2 - Duplicate 1",
+            email=user_2.email.title(),
+        )
+        updated_count = (
+            IndividualMember.match_and_set_users_by_case_insensitive_unique_email()
+        )
+        self.assertEqual(updated_count, 0)
 
     def test_send_account_invite_mails_bulk(self):
         individual_members_count = 2
