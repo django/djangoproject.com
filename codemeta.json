@@ -1,0 +1,17 @@
+{
+  "@context": "https://w3id.org/codemeta/4.0",
+  "type": "SoftwareSourceCode",
+  "name": "djangoproject-com",
+  "description": "Source code to djangoproject.com",
+  "url": "https://www.djangoproject.com/",
+  "codeRepository": "https://github.com/django/djangoproject.com",
+  "issueTracker": "https://github.com/django/djangoproject.com/issues",
+  "license": "https://spdx.org/licenses/BSD-3-Clause",
+  "copyrightHolder": {
+    "type": "Organization",
+    "name": "Django Software Foundation"
+  },
+  "programmingLanguage": "Python",
+  "runtimePlatform": "Python 3.12",
+  "archivedAt": "https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/django/djangoproject.com"
+}
