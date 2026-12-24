@@ -391,6 +391,14 @@ class Release(models.Model):
             except ValidationError as e:
                 raise ValidationError({"wheel": e})
 
+        if self.checksum:
+            try:
+                self.validate_artifact_name(
+                    self.checksum.name, suffix=".checksum.txt.asc"
+                )
+            except ValidationError as e:
+                raise ValidationError({"checksum": e})
+
     def validate_artifact_name(self, name, suffix):
         name = Path(name).name  # strip any folder name if present
         version = get_version(self.version_tuple)
