@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.db import connection, models
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from blog.models import ContentFormat, Entry
@@ -403,6 +404,20 @@ class DocumentManagerTest(TestCase):
             },
         ]
         Document.objects.bulk_create(Document(**doc) for doc in documents)
+
+    def test_rank_keeps_results_lazy(self):
+        with CaptureQueriesContext(connection) as queries:
+            ranked = Document.objects.rank("Django", self.release_fr)
+
+        self.assertFalse(ranked.uses_trigram)
+        self.assertEqual(len(queries), 1)
+        self.assertIn("LIMIT 1", queries[0]["sql"])
+        with self.assertNumQueries(1):
+            self.assertTrue(list(ranked[:1]))
+
+    def test_rank_falls_back_to_trigram(self):
+        ranked = Document.objects.rank("Djangoo", self.release_fr)
+        self.assertTrue(ranked.uses_trigram)
 
     def test_search(self):
         expected_list = [

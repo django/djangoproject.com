@@ -361,7 +361,7 @@ class DocumentQuerySet(models.QuerySet):
                 .filter(search_vector=search_query)
                 .order_by("-rank", "pk")
             )
-            if not vector_qs:
+            if not vector_qs.exists():
                 return (
                     base_qs.alias(
                         similarity=TrigramSimilarity(
