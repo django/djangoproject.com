@@ -29,9 +29,9 @@ def utc_to_site_time(apps, schema_editor):
     site_tz = zoneinfo.ZoneInfo(settings.TIME_ZONE)
     shift_feed_dates(
         apps,
-        lambda value: value.replace(tzinfo=datetime.UTC)
-        .astimezone(site_tz)
-        .replace(tzinfo=None),
+        lambda value: (
+            value.replace(tzinfo=datetime.UTC).astimezone(site_tz).replace(tzinfo=None)
+        ),
     )
 
 
@@ -39,9 +39,9 @@ def site_time_to_utc(apps, schema_editor):
     site_tz = zoneinfo.ZoneInfo(settings.TIME_ZONE)
     shift_feed_dates(
         apps,
-        lambda value: value.replace(tzinfo=site_tz)
-        .astimezone(datetime.UTC)
-        .replace(tzinfo=None),
+        lambda value: (
+            value.replace(tzinfo=site_tz).astimezone(datetime.UTC).replace(tzinfo=None)
+        ),
     )
 
 
