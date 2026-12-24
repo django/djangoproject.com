@@ -182,7 +182,7 @@ class DocumentRelease(models.Model):
         the database. Deletes all the release's documents first then
         reinserts them as needed.
         """
-        self.documents.exclude(metadata__parents=DocumentationCategory.WEBSITE).delete()
+        self.documents.exclude(parents=DocumentationCategory.WEBSITE).delete()
 
         # Read excluded paths from robots.docs.txt.
         robots_path = settings.BASE_DIR / "djangoproject" / "static" / "robots.docs.txt"
@@ -213,9 +213,7 @@ class DocumentRelease(models.Model):
                 metadata=document,
                 config=get_search_config(self.lang),
             )
-        for document in self.documents.exclude(
-            metadata__parents=DocumentationCategory.WEBSITE
-        ):
+        for document in self.documents.exclude(parents=DocumentationCategory.WEBSITE):
             document.metadata["breadcrumbs"] = list(
                 Document.objects.breadcrumbs(document).values("title", "path")
             )
@@ -228,14 +226,12 @@ class DocumentRelease(models.Model):
             return
 
         if force:
-            Document.objects.filter(
-                metadata__parents=DocumentationCategory.WEBSITE
-            ).delete()
+            Document.objects.filter(parents=DocumentationCategory.WEBSITE).delete()
 
         doc_urls = set(
-            Document.objects.filter(
-                metadata__parents=DocumentationCategory.WEBSITE
-            ).values_list("path", flat=True)
+            Document.objects.filter(parents=DocumentationCategory.WEBSITE).values_list(
+                "path", flat=True
+            )
         )
 
         for sitemap in sitemaps.values():
@@ -351,10 +347,10 @@ class DocumentQuerySet(models.QuerySet):
                 # release. This is included in the search results.
                 base_filter |= Q(
                     release_id=dev_release.id,
-                    metadata__parents=DocumentationCategory.WEBSITE,
+                    parents=DocumentationCategory.WEBSITE,
                 )
             if document_category:
-                base_filter &= Q(metadata__parents__startswith=document_category)
+                base_filter &= Q(parents__startswith=document_category)
             base_qs = self.filter(base_filter).values_list("pk", flat=True)
             vector_qs = (
                 base_qs.alias(rank=search_rank)
@@ -411,10 +407,9 @@ class DocumentQuerySet(models.QuerySet):
                 ),
                 breadcrumbs=models.F("metadata__breadcrumbs"),
                 python_objects=models.F("metadata__python_objects"),
-                parents=KeyTextTransform("parents", "metadata"),
             )
             .select_related("release__release")
-            .only("path", "release__lang", "release__release__version")
+            .only("path", "release__lang", "release__release__version", "parents")
             .order_by("-rank", "pk")
         )
 
@@ -432,6 +427,12 @@ class Document(models.Model):
     path = models.CharField(max_length=500)
     title = models.CharField(max_length=500)
     metadata = models.JSONField(default=dict)
+    parents = models.GeneratedField(
+        expression=KeyTextTransform("parents", "metadata"),
+        output_field=models.CharField(),
+        db_persist=True,
+        null=True,
+    )
     # Use Case/When to force the expression to be immutable, per:
     # https://www.paulox.net/2025/09/08/djangocon-us-2025/
     search_vector = models.GeneratedField(
