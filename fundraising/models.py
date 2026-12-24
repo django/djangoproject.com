@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -23,6 +24,22 @@ INTERVAL_CHOICES = (
     ("yearly", _("Yearly donation")),
     ("onetime", _("One-time donation")),
 )
+
+
+class BannerSponsorshipRate(models.Model):
+    """Override the default banner price for one sponsorship period."""
+
+    class Period(models.TextChoices):
+        WEEKLY = "weekly", _("One week")
+        MONTHLY = "monthly", _("One month")
+
+    period = models.CharField(max_length=7, choices=Period, unique=True)
+    amount = models.PositiveIntegerField(
+        _("amount in USD"), validators=[MinValueValidator(1)]
+    )
+
+    def __str__(self):
+        return str(self.get_period_display())
 
 
 class DjangoHeroManager(models.Manager):

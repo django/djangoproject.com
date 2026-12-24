@@ -50,7 +50,7 @@
     <p class="sponsor-eyebrow">{% translate "Choose your campaign" %}</p>
     <h2>{% translate "A week for your launch. A month for your brand." %}</h2>
     <div class="plan-benefit-groups">
-      {% for level in levels %}
+      {% for level in form.levels %}
         <article class="plan-card">
           <h3>{{ level.name }}</h3>
           <p class="plan-price">${{ level.amount|intcomma }} <span>/ {{ level.period }} · USD</span></p>

@@ -5,6 +5,7 @@ from sorl.thumbnail.admin import AdminImageMixin
 
 from .admin_views import download_donor_report
 from .models import (
+    BannerSponsorshipRate,
     DjangoHero,
     Donation,
     InKindDonor,
@@ -13,6 +14,11 @@ from .models import (
     Testimonial,
     get_fundraising_id,
 )
+
+
+@admin.register(BannerSponsorshipRate)
+class BannerSponsorshipRateAdmin(admin.ModelAdmin):
+    list_display = ["period", "amount"]
 
 
 class DonatedFilter(admin.DateFieldListFilter):
