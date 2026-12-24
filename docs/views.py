@@ -1,5 +1,6 @@
 import datetime
 import json
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
@@ -128,7 +129,7 @@ def redirect_search(request):
     search_url = reverse("document-search", host="docs", kwargs=kwargs)
     q = request.GET.get("q") or None
     if q:
-        search_url += "?q=%s" % q
+        search_url += "?" + urlencode({"q": q})
     return redirect(search_url)
 
 
