@@ -14,6 +14,7 @@ from releases.models import Release
 
 from . import feeds, models
 from .forms import FeedModelForm
+from .models import LocalDjangoCommunity
 
 
 class AggregatorTests(TestCase):
@@ -195,4 +196,50 @@ class TestForms(SimpleTestCase):
                     "here automatically."
                 ]
             },
+        )
+
+
+class LocalDjangoCommunityViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.active = LocalDjangoCommunity.objects.create(
+            name="Active Django",
+            slug="active-django",
+            city="New York",
+            country="US",
+            continent="Antarctica",
+            is_active=True,
+            website_url="https://example.com",
+        )
+
+        cls.dormant = LocalDjangoCommunity.objects.create(
+            name="Dormant Django",
+            slug="dormant-django",
+            city="New York",
+            country="US",
+            continent="Antarctica",
+            is_active=False,
+            website_url="https://example.com",
+        )
+        release, _ = Release.objects.get_or_create(
+            version="1.4",
+        )
+        DocumentRelease.objects.update_or_create(
+            release=release,
+            lang=settings.DEFAULT_LANGUAGE_CODE,
+            defaults={"is_default": True},
+        )
+
+    def test_active_before_dormant(self):
+        url = reverse("local-django-communities")
+
+        response = self.client.get(url)
+        content = response.content.decode()
+        self.assertLess(
+            content.index("Active Django"),
+            content.index("Dormant: want to restart one?"),
+        )
+        self.assertLess(
+            content.index("Dormant: want to restart one?"),
+            content.index("Dormant Django"),
         )
