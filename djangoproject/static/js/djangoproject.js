@@ -12,6 +12,34 @@ document.querySelectorAll('#doc-versions a').forEach(function (el) {
   });
 });
 
+// Keep All and the selected category visible when the filters wrap.
+document.querySelectorAll('search.filters').forEach(function (filters) {
+  const more = filters.querySelector('details');
+  const categories = Array.from(filters.querySelectorAll('a')).slice(1);
+  const selected =
+    categories.find((link) => link.hasAttribute('aria-current')) || categories[0];
+  const extra = categories.filter((link) => link !== selected);
+  const summary = more.querySelector('summary');
+  let previousWidth;
+
+  new ResizeObserver(function () {
+    if (previousWidth === filters.clientWidth) return;
+    previousWidth = filters.clientWidth;
+    const focused = document.activeElement;
+    more.hidden = true;
+    more.before(...categories);
+    if (categories.at(-1).offsetTop !== filters.querySelector('a').offsetTop) {
+      more.append(...extra);
+      more.hidden = false;
+      if (extra.includes(focused)) more.open = true;
+    } else {
+      more.open = false;
+      if (focused === summary) extra[0].focus({ preventScroll: true });
+    }
+    if (categories.includes(focused)) focused.focus({ preventScroll: true });
+  }).observe(filters);
+});
+
 // Fade out and remove message elements when close icon is clicked
 document.querySelectorAll('.messages li .close').forEach(function (el) {
   el.addEventListener('click', function () {

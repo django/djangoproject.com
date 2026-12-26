@@ -19,12 +19,15 @@
 
 {% block body %}
   {% if query %}
-    <search class="filters">
+    <search class="filters" aria-labelledby="search-filters">
       <span id="search-filters" class="visually-hidden">{% translate "Filter the current search results by documentation category" %}</span>
       <a{% if not active_category %} aria-current="page"{% else %} href="{% querystring category=None page=None %}"{% endif %}>{% translate "All" context "all documentation categories" %}</a>
       {% for category in DocumentationCategory %}
         <a{% if active_category == category %} aria-current="page"{% else %} href="{% querystring category=category.value page=None %}"{% endif %}>{{ category.label }}</a>
       {% endfor %}
+      <details hidden>
+        <summary>{% translate "More" context "additional search filters" %}</summary>
+      </details>
     </search>
     <h2>
       {% blocktranslate count num_results=paginator.count trimmed %}

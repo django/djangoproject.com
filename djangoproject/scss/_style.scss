@@ -2850,12 +2850,21 @@ search.filters {
     @include sans-serif;
 
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 0 10px;
     border-bottom: 2px solid var(--hairline-color);
-    overflow-x: auto;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     padding-bottom: 0;
     position: relative;
+
+    summary {
+      cursor: pointer;
+      padding: 10px 15px;
+    }
+
+    details[open] a {
+      display: block;
+    }
 
     a {
       padding: 10px 15px;
@@ -2863,7 +2872,11 @@ search.filters {
       border-bottom: 3px solid transparent;
       transition: color 0.3s ease, border-bottom 0.3s ease;
       color: var(--text-light);
-      flex-shrink: 0;
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
 
       &:not([href]) {
         color: var(--body-fg);
@@ -2871,10 +2884,8 @@ search.filters {
         border-bottom: 3px solid var(--primary);
       }
 
-      &[href]:focus,
       &[href]:active,
       &[href]:hover {
-        outline: none;
         border-bottom: 3px solid var(--hairline-color);
       }
     }
