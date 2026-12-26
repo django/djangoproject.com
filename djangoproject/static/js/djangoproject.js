@@ -17,7 +17,8 @@ document.querySelectorAll('search.filters').forEach(function (filters) {
   const more = filters.querySelector('details');
   const categories = Array.from(filters.querySelectorAll('a')).slice(1);
   const selected =
-    categories.find((link) => link.hasAttribute('aria-current')) || categories[0];
+    categories.find((link) => link.hasAttribute('aria-current')) ||
+    categories[0];
   const extra = categories.filter((link) => link !== selected);
   const summary = more.querySelector('summary');
   let previousWidth;
