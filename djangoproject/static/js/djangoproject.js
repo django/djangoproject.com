@@ -62,7 +62,8 @@ document.querySelector('.menu-button').addEventListener('click', function () {
   const menu_el = document.querySelector('#top nav');
 
   this.classList.toggle('active');
-  menu_el.classList.toggle('active');
+  const expanded = menu_el.classList.toggle('active');
+  this.setAttribute('aria-expanded', expanded);
 });
 
 // Update search input placeholder text based on the user's operating system
