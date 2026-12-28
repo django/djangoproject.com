@@ -342,6 +342,22 @@ class EndToEndTests(
         super().setUp()
         self.setUpTestData()
 
+    def test_mobile_menu_expanded_state(self):
+        page = self.browser.new_page(viewport={"width": 375, "height": 720})
+        page.goto(self.live_server_url)
+        button = page.locator(".menu-button")
+        menu = page.locator("#main-navigation")
+        expect(button).to_have_attribute("aria-controls", "main-navigation")
+        expect(button).to_have_attribute("aria-expanded", "false")
+        expect(menu).to_be_hidden()
+        button.press("Enter")
+        expect(button).to_have_attribute("aria-expanded", "true")
+        expect(menu).to_be_visible()
+        button.press("Space")
+        expect(button).to_have_attribute("aria-expanded", "false")
+        expect(menu).to_be_hidden()
+        page.close()
+
     def test_search_ctrl_k_hotkey(self):
         page = self.browser.new_page(user_agent=self.windows_user_agent)
         page.goto(self.live_server_url)
