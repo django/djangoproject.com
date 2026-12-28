@@ -1,0 +1,32 @@
+---
+name: PR Checks Tests
+
+on:
+    pull_request:
+        paths:
+            - "scripts/pr_checks/**"
+            - ".github/workflows/pr_checks_tests.yml"
+    push:
+        branches:
+            - main
+        paths:
+            - "scripts/pr_checks/**"
+            - ".github/workflows/pr_checks_tests.yml"
+
+permissions:
+    contents: read
+
+jobs:
+    tests:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Set up Python
+              uses: actions/setup-python@v7
+              with:
+                  python-version: "3.12"
+            - name: Run tests
+              run: python -m unittest discover --start-directory scripts --pattern tests.py --verbose

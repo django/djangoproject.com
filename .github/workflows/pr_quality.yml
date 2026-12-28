@@ -1,0 +1,51 @@
+---
+name: PR Quality Checks
+
+on:
+    pull_request_target:
+        types: [edited, opened, reopened, ready_for_review, synchronize]
+        branches:
+            - main
+    schedule:
+        # Close PRs whose problems were not fixed within the grace period.
+        - cron: "23 1 * * *"
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'scheduled' }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+    pull-requests: write
+
+jobs:
+    pr_quality:
+        name: Run quality checks on a PR
+        if: github.event_name != 'schedule' || github.repository == 'django/djangoproject.com'
+        runs-on: ubuntu-24.04
+        timeout-minutes: ${{ github.event_name == 'schedule' && 30 || 5 }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7.0.1
+              with:
+                  persist-credentials: false
+                  # Checking out the default branch (not the PR head) is what
+                  # makes pull_request_target safe: the code that runs always
+                  # comes from this repository, so a PR cannot alter it.
+                  ref: ${{ github.event.repository.default_branch }}
+            - name: Set up Python
+              uses: actions/setup-python@v7
+              with:
+                  python-version: "3.12"
+            - name: Run PR quality checks
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  PR_REPO: ${{ github.repository }}
+                  RECHECK: ${{ github.event_name == 'schedule' }}
+                  # Only close PRs on the main repository, and only once
+                  # maintainers set the PR_CHECKS_AUTOCLOSE variable to "true".
+                  # Until then the checks only leave a comment.
+                  AUTOCLOSE: ${{ github.repository == 'django/djangoproject.com' && vars.PR_CHECKS_AUTOCLOSE == 'true' }}
+                  PYTHONPATH: scripts
+              run: python -m pr_checks.pr_quality
