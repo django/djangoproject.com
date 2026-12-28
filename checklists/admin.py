@@ -9,6 +9,7 @@ from .models import (
     PreRelease,
     Releaser,
     SecurityIssue,
+    SecurityIssueFollowup,
     SecurityIssueReleasesThrough,
     SecurityRelease,
     cve_sort_key,
@@ -205,3 +206,17 @@ class SecurityIssueReleasesThroughAdmin(admin.ModelAdmin):
             *cve_sort_key("securityissue__cve_year_number", desc=True),
             "release__version",
         ]
+
+
+@admin.register(SecurityIssueFollowup)
+class SecurityIssueFollowupAdmin(admin.ModelAdmin):
+    list_display = ("securityissue", "release", "headline_for_blogpost")
+    list_select_related = ("securityissue", "release")
+    search_fields = ("securityissue__cve_year_number",)
+    fields = (
+        "securityissue",
+        "release",
+        "blogdescription",
+        "commit_hash_main",
+        "reporter",
+    )

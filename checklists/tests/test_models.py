@@ -18,6 +18,7 @@ from checklists.models import (
     PreRelease,
     Releaser,
     SecurityIssue,
+    SecurityIssueFollowup,
     SecurityIssueReleasesThrough,
     SecurityRelease,
     get_cvss_severity,
@@ -681,6 +682,117 @@ class SecurityReleaseChecklistTestCase(BaseChecklistTestCaseMixin, TestCase):
             with self.subTest(headline=headline):
                 self.assertIn(headline, checklist_content)
 
+    def test_render_checklist_with_security_issue_followup(self):
+        original_version = self.factory.make_release(version="5.1.8")
+        followup_version = self.factory.make_release(version="5.1.9")
+        new_issue_version = self.factory.make_release(version="5.2.1")
+
+        original_checklist = self.make_checklist(releases=[])
+        original_issue = self.factory.make_security_issue(
+            original_checklist,
+            [original_version],
+            cve_year_number="CVE-2025-11111",
+            commit_hash_main="original-main",
+        )
+
+        checklist = self.make_checklist(releases=[])
+        new_issue = self.factory.make_security_issue(
+            checklist,
+            [new_issue_version],
+            cve_year_number="CVE-2025-22222",
+        )
+        followup = SecurityIssueFollowup.objects.create(
+            securityissue=original_issue,
+            release=checklist,
+            commit_hash_main="followup-main",
+            blogdescription="The follow-up adds another validation check.",
+            reporter="Alex Reporter",
+        )
+        SecurityIssueReleasesThrough.objects.create(
+            securityissue=original_issue,
+            followup=followup,
+            release=followup_version,
+            commit_hash="followup-backport",
+        )
+
+        self.assertEqual(original_checklist.affected_releases, [original_version])
+        self.assertEqual(
+            checklist.affected_releases, [new_issue_version, followup_version]
+        )
+        self.assertEqual(checklist.cves_for_release("main"), [new_issue])
+        self.assertEqual(list(checklist.cves_for_release(followup_version)), [])
+        self.assertEqual(checklist.followups_for_release("main"), [followup])
+        self.assertEqual(
+            list(checklist.followups_for_release(followup_version)), [followup]
+        )
+        self.assertEqual(list(checklist.followups_for_release(new_issue_version)), [])
+        self.assertEqual(
+            followup.hashes_by_branch,
+            [("main", "followup-main"), ("5.1", "followup-backport")],
+        )
+
+        content = self.do_render_checklist(checklist)
+
+        self.assertEqual(content.count("`git format-patch HEAD~2`"), 2)
+        self.assertEqual(
+            content.count("Apply the follow-up patch for **CVE-2025-11111**"),
+            2,
+        )
+        self.assertIn(
+            "path/to/patch/for/5.1.9/<follow-up-patch-filename>.patch",
+            content,
+        )
+        self.assertIn("Backport of followup-main from main.", content)
+        self.assertIn(
+            "Append the following to the existing **CVE-2025-11111** entry.",
+            content,
+        )
+        self.assertIn(
+            "* Django 5.1.9 :commit:`(patch) <followup-backport>`",
+            content,
+        )
+        self.assertIn("Update the published CVE record for CVE-2025-11111.", content)
+        self.assertIn(
+            f"## {followup.headline_for_blogpost}\n\n{followup.blogdescription}",
+            content,
+        )
+        self.assertIn("Thanks to Alex Reporter for the report.", content)
+        for branch, commit_hash in followup.hashes_by_branch:
+            with self.subTest(branch=branch):
+                self.assertIn(
+                    f"* On the [{branch} branch]"
+                    f"(https://github.com/django/django/commit/{commit_hash})",
+                    content,
+                )
+        self.assertNotIn("original-main", content)
+
+    def test_render_checklist_with_only_a_followup(self):
+        original_version = self.factory.make_release(version="6.1.3")
+        followup_version = self.factory.make_release(version="6.1.5")
+        original_checklist = self.make_checklist(releases=[])
+        issue = self.factory.make_security_issue(original_checklist, [original_version])
+        checklist = self.make_checklist(releases=[])
+        followup = SecurityIssueFollowup.objects.create(
+            securityissue=issue, release=checklist
+        )
+        SecurityIssueReleasesThrough.objects.create(
+            securityissue=issue, followup=followup, release=followup_version
+        )
+
+        content = self.do_render_checklist(checklist)
+
+        self.assertIn(
+            "They will include a follow-up fix for a previously disclosed "
+            "security issue.",
+            content,
+        )
+        self.assertNotIn("They will fix 0 security defects", content)
+        self.assertIn(
+            f"Update the published CVE record for {issue.cve_year_number}.",
+            content,
+        )
+        self.assertEqual(checklist.affected_releases, [followup_version])
+
     def test_render_cve_json(self):
         releases = [
             self.factory.make_release(version="5.0.14", date=date(2025, 4, 2)),
@@ -850,6 +962,70 @@ class SecurityReleaseChecklistTestCase(BaseChecklistTestCaseMixin, TestCase):
         cve_json = json.dumps(cve_data, sort_keys=True, indent=2)
         with self.subTest(key="json"):
             self.assertIn(cve_json, checklist_content)
+        followup_checklist = self.make_checklist(releases=[])
+        followup = SecurityIssueFollowup.objects.create(
+            securityissue=issue,
+            release=followup_checklist,
+            commit_hash_main="followup-main",
+            reporter="Bob,Bill",
+        )
+        SecurityIssueReleasesThrough.objects.create(
+            securityissue=issue,
+            followup=followup,
+            release=self.factory.make_release(version="5.1.9"),
+            commit_hash="followup-backport",
+        )
+
+        updated_cve_data = SecurityIssue.objects.get(pk=issue.pk).cve_data
+        self.assertEqual(
+            updated_cve_data["affected"][0]["versions"],
+            [
+                {
+                    "lessThan": "5.1.9",
+                    "status": "affected",
+                    "version": "5.1",
+                    "versionType": "python",
+                },
+                {
+                    "status": "unaffected",
+                    "version": "5.1.9",
+                    "versionType": "python",
+                },
+                {
+                    "lessThan": "5.0.14",
+                    "status": "affected",
+                    "version": "5.0",
+                    "versionType": "python",
+                },
+                {
+                    "status": "unaffected",
+                    "version": "5.0.14",
+                    "versionType": "python",
+                },
+            ],
+        )
+
+        for reference in references:
+            self.assertIn(reference, updated_cve_data["references"])
+        for commit_hash in ("followup-main", "followup-backport"):
+            with self.subTest(commit_hash=commit_hash):
+                self.assertIn(
+                    {
+                        "tags": ["patch"],
+                        "url": f"https://github.com/django/django/commit/{commit_hash}",
+                    },
+                    updated_cve_data["references"],
+                )
+        for reporter in credits:
+            self.assertIn(reporter, updated_cve_data["credits"])
+        self.assertIn(
+            {"lang": "en", "type": "reporter", "value": "Bob"},
+            updated_cve_data["credits"],
+        )
+        self.assertIn(
+            {"lang": "en", "type": "reporter", "value": "Bill"},
+            updated_cve_data["credits"],
+        )
 
     def test_cve_data_with_timeline(self):
         releases = [
@@ -1264,7 +1440,7 @@ class SecurityIssueReleaseThroughTestCase(TestCase):
 
         self.assertEqual(
             [r.release.version for r in issue.affected_ranges],
-            ["2029.1", "2028.4", "6.2.7", "6.0.10", "6.0.9"],
+            ["2029.1", "2028.4", "6.2.7", "6.0.10"],
         )
 
     def test_affected_ranges_exclude_pre_releases(self):
