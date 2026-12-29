@@ -1,5 +1,7 @@
 from http import HTTPStatus
 from operator import attrgetter
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.conf import settings
 from django.contrib.sites.models import Site
@@ -14,7 +16,7 @@ from releases.models import Release
 from ..models import Document, DocumentRelease
 from ..search import DocumentationCategory
 from ..sitemaps import DocsSitemap
-from ..views import search_results
+from ..views import redirect_search, search_results
 
 
 class RedirectsTests(SimpleTestCase):
@@ -41,6 +43,20 @@ class RedirectsTests(SimpleTestCase):
             status_code=HTTPStatus.MOVED_PERMANENTLY,
             fetch_redirect_response=False,
         )
+
+
+class LegacySearchRedirectTests(SimpleTestCase):
+    @patch("docs.views.reverse", return_value="/en/6.1/search/")
+    @patch("docs.views.DocumentRelease.objects.current")
+    def test_query_preserved(self, current, reverse):
+        for query in ("Q & F expressions", "C++", "model#fields", "café"):
+            with self.subTest(query=query):
+                request = RequestFactory().get("/search/", {"q": query})
+                response = redirect_search(request)
+                location = urlsplit(response.url)
+                self.assertEqual(location.path, "/en/6.1/search/")
+                self.assertEqual(location.fragment, "")
+                self.assertEqual(parse_qs(location.query), {"q": [query]})
 
 
 class SearchFormTestCase(TestCase):
