@@ -78,7 +78,7 @@ def add_feed(request, feed_type_slug):
                 "Please allow up to 1 week for processing."
             ),
         )
-        return redirect("community-index")
+        return redirect("community-my-feeds")
 
     ctx = {"form": f, "feed_type": ft, "adding": True}
     return render(request, "aggregator/edit-feed.html", ctx)

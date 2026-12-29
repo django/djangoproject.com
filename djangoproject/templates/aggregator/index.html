@@ -66,6 +66,9 @@
   </div>
 
   <h2>{% translate "Django RSS feeds" %}</h2>
+  {% if user.is_authenticated %}
+    <p><a href="{% url 'community-my-feeds' %}">{% translate "Manage your feeds" %}</a></p>
+  {% endif %}
   <ul class="list-collapsing">
     {% for feedtype, latest_feeds in feedtype_list %}
       <li id="{{ feedtype.slug }}">
