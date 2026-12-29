@@ -1,13 +1,17 @@
 import os
+import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from django.test import SimpleTestCase
+from django.http import Http404
+from django.test import SimpleTestCase, override_settings
 
 from ..utils import (
     capture_sentry_exception,
     extract_inner_html,
     get_doc_path,
+    get_doc_root_or_404,
+    path_exists,
     sanitize_for_trigram,
 )
 
@@ -46,6 +50,24 @@ class TestUtils(SimpleTestCase):
         # existing file
         path, filename = __file__.rsplit(os.path.sep, 1)
         self.assertEqual(get_doc_path(Path(path), filename), None)
+
+    def test_get_doc_path_name_too_long(self):
+        # A path segment longer than the filesystem allows makes Path.exists()
+        # raise OSError (ENAMETOOLONG) instead of returning False.
+        path, _ = __file__.rsplit(os.path.sep, 1)
+        self.assertIsNone(get_doc_path(Path(path), "a" * 300))
+
+    def test_get_doc_root_or_404_name_too_long(self):
+        with tempfile.TemporaryDirectory() as root:
+            with override_settings(DOCS_BUILD_ROOT=Path(root)):
+                with self.assertRaises(Http404):
+                    get_doc_root_or_404("en", "1" * 300)
+
+    def test_path_exists(self):
+        self.assertIs(path_exists(Path(__file__)), True)
+        self.assertIs(path_exists(Path("does-not-exist")), False)
+        self.assertIs(path_exists(Path(__file__) / "child"), False)
+        self.assertIs(path_exists(Path("a" * 300)), False)
 
     def test_sanitize_for_trigram(self):
         for query, sanitized_query in [
