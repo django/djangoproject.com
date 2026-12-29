@@ -8,6 +8,7 @@ from django.core import mail
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django_hosts.resolvers import reverse as reverse_with_host
 
 from docs.models import DocumentRelease
 from releases.models import Release
@@ -154,6 +155,32 @@ class AggregatorTests(TestCase):
             ["Approved long URL Item", "Approved Item"],
             transform=attrgetter("title"),
         )
+
+    def test_new_feed_submission_shows_moderation_status(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("community-add-feed", args=[self.feed_type.slug]),
+            {
+                "title": "A Django blog",
+                "feed_url": "https://example.com/blog/feed/",
+                "public_url": "https://example.com/blog/",
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("community-my-feeds"))
+        self.assertContains(response, "Your feed has entered moderation.")
+        self.assertContains(response, "A Django blog")
+        self.assertContains(response, "Pending")
+        self.assertNotContains(response, self.approved_feed.feed_url)
+
+    def test_community_links_to_my_feeds_only_when_logged_in(self):
+        url = reverse("community-index")
+        link = f'href="{reverse_with_host("community-my-feeds", host="www")}"'
+        self.assertNotContains(self.client.get(url), link)
+
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(url), link)
 
     def test_logged_in_user_can_delete_own_feed(self):
         user = User.objects.create_user(
