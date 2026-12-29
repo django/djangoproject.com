@@ -98,6 +98,7 @@ def sponsor_plan(request, slug):
             email=form.cleaned_data["email"],
             message=form.cleaned_data["body"],
             membership_level=plan["membership_level"],
+            djangocon_add_on=form.wants_add_on,
         )
         form.save()
         return redirect("sponsor_plan_sent", slug=slug)

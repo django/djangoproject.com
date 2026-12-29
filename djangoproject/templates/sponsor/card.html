@@ -18,6 +18,12 @@
         {% endblocktranslate %} →</a>
       </p>
     {% endif %}
+    {% if plan.add_on %}
+      <p class="sponsor-note plan-card-add-on">
+        <strong>{% translate "Optional add-on:" %}</strong>
+        <a href="{% url 'sponsor_plan' slug=plan.slug %}#add-on">{% blocktranslate with name=plan.add_on.name price=plan.add_on.price %}{{ name }}, +${{ price }}{% endblocktranslate %}</a>
+      </p>
+    {% endif %}
   </div>
   <a class="plan-button" href="{% url 'sponsor_plan' slug=plan.slug %}"><span class="plan-button-label">{% blocktranslate with name=plan.name %}Explore <span class="nowrap">{{ name }}</span>{% endblocktranslate %}</span> <span aria-hidden="true">→</span></a>
 </article>
