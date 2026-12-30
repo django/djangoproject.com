@@ -20,10 +20,18 @@ TEMPLATE_DIR = Path(__file__).parent.resolve()
 OUTPUT_FILE = (
     settings.BASE_DIR / "djangoproject" / "static" / "img" / "release-roadmap.svg"
 )
+DARK_OUTPUT_FILE = (
+    settings.BASE_DIR
+    / "djangoproject"
+    / "static"
+    / "img"
+    / "release-roadmap-dark.svg"
+)
 
 COLORS = {
     "mainstream": "#0C4B33",
     "extended": "#CBFDE9",
+    "eol": "#D9534F",
     "grid": "#000000",
     "month-grid": "#666666",
     "text": "#ffffff",
@@ -31,7 +39,17 @@ COLORS = {
     "text_lts": "#0C4B33",
     "bg": "none",
 }
-
+DARK_COLORS = {
+    "mainstream": "#3A9D70",
+    "extended": "#D6B84C",
+    "eol": "#E66B67",
+    "grid": "#FFFFFF",
+    "month-grid": "#888888",
+    "text": "#FFFFFF",
+    "legend_text": "#FFFFFF",
+    "text_lts": "#8FD6B3",
+    "bg": "#1E1E1E",
+}
 CONFIG = {
     "pixels_per_year": 120,
     "bar_height": 32,
@@ -117,14 +135,14 @@ class Command(BaseCommand):
     help = "Generate Django release roadmap SVG."
 
     def handle(self, *args, **options):
-        render_svg()
-
+        render_svg(COLORS, OUTPUT_FILE)
+        render_svg(DARK_COLORS, DARK_OUTPUT_FILE)
 
 def get_chart_timeline(data: list, config: dict):
 
     start_year = data[0]["release_date"].year
 
-    max_end_date = max(d["extended_end"] for d in data)
+    max_end_date = max(max(d["extended_end"] for d in data),get_today())
 
     end_year = max_end_date.year + 1
 
@@ -152,10 +170,20 @@ def date_to_x(date: dtime.date, start_year: int, config: dict) -> float:
     return config["padding_left"] + year_offset + month_offset
 
 
-def generate_grids(start_year: int, end_year: int, config: dict) -> list:
-
+def generate_grids(start_year: int, end_year: int, config: dict, colors: dict) -> list:
     grid_lines = []
+    today = get_today()
     pixels_per_year = config["pixels_per_year"]
+    today_x = date_to_x(today, start_year, config)
+    grid_lines.append(
+        {
+            "x": today_x,
+            "width": 2,
+            "line-color": "#D9534F",
+            "top_label": "Today",
+            "bottom_label": None,
+        }
+    )
 
     # TODO: Simplify the grid once the pre-annual release cadence is no longer
     # relevant. Django 6.2 is the last release whose support dates require an
@@ -184,16 +212,22 @@ def generate_grids(start_year: int, end_year: int, config: dict) -> list:
                     "top_label": str(year) if is_january else None,
                     "bottom_label": month_label if year_index == 0 else None,
                     "line-color": (
-                        COLORS["grid"] if is_january else COLORS["month-grid"]
+                        colors["grid"] if is_january else colors["month-grid"]
                     ),
                 }
             )
     return grid_lines
 
 
-def generate_releases(data: list, start_year: int, config: dict) -> list:
+def get_today() -> dtime.date:
+    return dtime.date.today()
+
+def generate_releases(data: list, start_year: int, config: dict, colors: dict) -> list:
 
     releases_processed = []
+    today = get_today()
+    x_today = date_to_x(today, start_year, config)
+
     for i, release in enumerate(data):
         bar_y = config["padding_top"] + (
             i * (config["bar_height"] + config["bar_v_spacing"])
@@ -209,7 +243,7 @@ def generate_releases(data: list, start_year: int, config: dict) -> list:
             "y": bar_y,
             "width": x_end_mainstream - x_start,
             "height": config["bar_height"],
-            "fill": COLORS["mainstream"],
+            "fill": colors["mainstream"],
         }
 
         extended_bar = {
@@ -217,8 +251,26 @@ def generate_releases(data: list, start_year: int, config: dict) -> list:
             "y": bar_y,
             "width": x_end_extended - x_end_mainstream,
             "height": config["bar_height"],
-            "fill": COLORS["extended"],
+            "fill": colors["extended"],
         }
+
+        eol_width = max(0, x_today - x_end_extended)
+
+        eol_bar = {
+            "x": x_end_extended,
+            "y": bar_y,
+            "width": eol_width,
+            "height": config["bar_height"],
+            "fill": colors["eol"],
+        }
+
+        eol_text = None
+        if eol_width >= 100:
+            eol_text = {
+                "x": x_end_extended + eol_width / 2,
+                "y": text_y_center,
+                "text": "End of life",
+            }
 
         version_text = {
             "x": x_start + config["text_padding_x"],
@@ -238,14 +290,16 @@ def generate_releases(data: list, start_year: int, config: dict) -> list:
             {
                 "mainstream_bar": mainstream_bar,
                 "extended_bar": extended_bar,
+                "eol_bar": eol_bar,
+                "eol_text": eol_text,
                 "version_text": version_text,
                 "lts_text": lts_text,
             }
         )
+
     return releases_processed
 
-
-def generate_legend(config: dict) -> dict:
+def generate_legend(config: dict, colors: dict) -> dict:
 
     legend_y = (
         config["padding_top"] + 260
@@ -261,12 +315,12 @@ def generate_legend(config: dict) -> dict:
             "size": config["legend_box_size"],
             "width": width,
             "height": height,
-            "fill": COLORS["mainstream"],
+            "fill": colors["mainstream"],
         },
         "mainstream_text": {
             "x": config["padding_left"] + config["legend_box_size"] + 5,
             "y": legend_y,
-            "fill": "#ffffff",
+            "fill":  colors["legend_text"],
             "text": ["Mainstream", "Support"],
         },
         "extended_box": {
@@ -275,31 +329,43 @@ def generate_legend(config: dict) -> dict:
             "size": config["legend_box_size"],
             "width": width,
             "height": height,
-            "fill": COLORS["extended"],
+            "fill": colors["extended"],
         },
         "extended_text": {
             "x": config["padding_left"] + config["legend_box_size"] + width + 8,
             "y": legend_y,
-            "fill": "#000000",
+            "fill": colors["legend_text"],
             "text": ["Extended", "Support"],
+        },
+        "eol_box": {
+            "x": config["padding_left"] + (2 * width),
+            "y": legend_y - config["legend_box_size"] + 2,
+            "size": config["legend_box_size"],
+            "width": width,
+            "height": height,
+            "fill": colors["eol"],
+        },
+        "eol_text": {
+            "x": config["padding_left"] + config["legend_box_size"] + (2 * width) + 8,
+            "y": legend_y,
+            "fill": colors["legend_text"],
+            "text": ["End of life"],
         },
     }
 
     return legend
 
 
-def render_svg():
-
+def render_svg(colors: dict, output_file: Path):
     data = RELEASES
 
     start_year, end_year, svg_width = get_chart_timeline(data, CONFIG)
     svg_height = calculate_dimensions(CONFIG, len(data))
 
-    grid_lines = generate_grids(start_year, end_year, CONFIG)
-    releases_processed = generate_releases(data, start_year, CONFIG)
+    grid_lines = generate_grids(start_year, end_year, CONFIG, colors)
+    releases_processed = generate_releases(data, start_year, CONFIG, colors)
 
-    legend = generate_legend(CONFIG)
-
+    legend = generate_legend(CONFIG, colors)
     env = Environment(loader=FileSystemLoader(TEMPLATE_DIR))
     template = env.get_template("template.svg.jinja")
 
@@ -307,10 +373,11 @@ def render_svg():
         svg_width=svg_width,
         svg_height=svg_height,
         config=CONFIG,
-        colors=COLORS,
+        colors=colors,
         grid_lines=grid_lines,
         releases=releases_processed,
         legend=legend,
     )
 
-    OUTPUT_FILE.write_text(output_svg)
+    output_svg = "\n".join(line.rstrip() for line in output_svg.splitlines()) + "\n"
+    output_file.write_text(output_svg)
