@@ -8,7 +8,7 @@ from django.test import Client, TestCase
 from django.test.utils import override_settings
 
 from djangoproject.tests import ReleaseMixin, patch_captcha
-from fundraising.models import SponsorshipInquiry
+from fundraising.models import BannerSponsorshipRate, SponsorshipInquiry
 from members.models import DIAMOND_MEMBERSHIP, SPONSORED_FELLOW_MEMBERSHIP
 
 from .views import FoundationContactForm
@@ -150,6 +150,36 @@ class BannerSponsorshipTests(ReleaseMixin, TestCase):
             ],
         )
         self.assertEqual(msg.reply_to, ["sponsor@example.com"])
+
+    @override_settings(AKISMET_API_KEY="")
+    def test_edited_banner_rates(self):
+        BannerSponsorshipRate.objects.create(period="monthly", amount=12345)
+        for weekly_amount in (4100, 4500):
+            with self.subTest(weekly_amount=weekly_amount):
+                BannerSponsorshipRate.objects.update_or_create(
+                    period="weekly", defaults={"amount": weekly_amount}
+                )
+                overview = self.client.get("/sponsor/")
+                banner = self.client.get("/sponsor/banner/")
+                for price in (f"${weekly_amount:,}", "$12,345"):
+                    self.assertContains(overview, price)
+                    # Each price appears on the card and in the inquiry form.
+                    self.assertContains(banner, price, count=2)
+        with patch_captcha():
+            response = self.client.post(
+                "/sponsor/banner/",
+                {
+                    "name": "A. Random Sponsor",
+                    "email": "sponsor@example.com",
+                    "message_subject": "weekly",
+                    "body": "Is next week available?",
+                    "captcha": "TESTING",
+                },
+            )
+        self.assertRedirects(response, "/contact/sent/")
+        self.assertEqual(
+            mail.outbox[-1].subject, "[Banner sponsorship] One week: $4,500"
+        )
 
     # The radio buttons render in the order of the choices of the field.
     RADIO_IDS = {"monthly": "id_message_subject_0", "weekly": "id_message_subject_1"}

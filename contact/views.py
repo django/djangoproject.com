@@ -1,11 +1,8 @@
 from django.urls import reverse
 from django_contact_form.views import ContactFormView
 
-from fundraising.sponsor_programs import (
-    BANNER_LEVELS,
-    MARKETING_STATS,
-    SPONSORSHIP_AMOUNTS,
-)
+from fundraising.models import BannerSponsorshipRate
+from fundraising.sponsor_programs import MARKETING_STATS
 
 from .forms import BannerSponsorshipForm, FoundationContactForm
 
@@ -21,7 +18,7 @@ class ContactFoundation(ContactFormView):
 class BannerSponsorship(ContactFoundation):
     form_class = BannerSponsorshipForm
     template_name = "sponsor/banner.html"
-    extra_context = {"levels": BANNER_LEVELS, "stats": MARKETING_STATS}
+    extra_context = {"stats": MARKETING_STATS}
 
     def get_initial(self):
         """
@@ -31,6 +28,6 @@ class BannerSponsorship(ContactFoundation):
         """
         initial = super().get_initial()
         level = self.request.GET.get("level")
-        if level in SPONSORSHIP_AMOUNTS:
+        if level in BannerSponsorshipRate.Period.values:
             initial["message_subject"] = level
         return initial

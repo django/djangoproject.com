@@ -20,7 +20,7 @@ from members.models import MEMBERSHIP_TO_KEY, CorporateMember
 
 from .forms import DjangoHeroForm, DonationForm, PaymentForm
 from .models import DjangoHero, Donation, Payment, SponsorshipInquiry, Testimonial
-from .sponsor_programs import MARKETING_STATS, SPONSORSHIP_AMOUNTS
+from .sponsor_programs import MARKETING_STATS, get_banner_levels
 from .sponsorship import PLANS
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,9 @@ def sponsor(request):
                 }
                 for plan in PLANS
             ],
-            "amounts": SPONSORSHIP_AMOUNTS,
+            "amounts": {
+                level["slug"]: level["amount"] for level in get_banner_levels()
+            },
             "stats": MARKETING_STATS,
         },
     )
