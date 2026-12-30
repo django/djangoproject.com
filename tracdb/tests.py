@@ -1,7 +1,10 @@
+import re
 from datetime import UTC, date, datetime
 from operator import attrgetter
+from pathlib import Path
 
 import time_machine
+from django.apps import apps
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -347,4 +350,37 @@ class TimePropertyTest(SimpleTestCase):
                 self.assertEqual(
                     getattr(obj, property_name),
                     datetime(1970, 1, 1, 0, 0, 1, tzinfo=UTC),
+                )
+
+
+class TracSchemaTest(SimpleTestCase):
+    """
+    The tracdb models are unmanaged and their test tables are created from the
+    models themselves, so a mismatch with the real Trac schema (trac.sql) can't
+    be caught by querying them. Compare the model columns with trac.sql instead.
+    """
+
+    @classmethod
+    def trac_sql_columns(cls):
+        sql = (Path(__file__).parent / "trac.sql").read_text()
+        tables = {}
+        for match in re.finditer(r"CREATE TABLE public\.(\w+) \((.*?)\n\);", sql, re.S):
+            table, body = match.groups()
+            tables[table] = {
+                line.split()[0].strip('"')
+                for line in map(str.strip, body.splitlines())
+                if line and not line.startswith(("CONSTRAINT", "PRIMARY"))
+            }
+        return tables
+
+    def test_model_columns_exist_in_trac_schema(self):
+        tables = self.trac_sql_columns()
+        for model in apps.get_app_config("tracdb").get_models():
+            with self.subTest(model=model.__name__):
+                columns = {field.column for field in model._meta.concrete_fields}
+                missing = columns - tables[model._meta.db_table]
+                self.assertEqual(
+                    missing,
+                    set(),
+                    f"{model.__name__} has columns missing from trac.sql",
                 )

@@ -204,10 +204,10 @@ class Milestone(models.Model):
     name = models.TextField(primary_key=True)
     description = models.TextField()
 
-    _due = models.BigIntegerField(db_column="_due")
+    _due = models.BigIntegerField(db_column="due")
     due = time_property("_due")
 
-    _completed = models.BigIntegerField(db_column="_completed")
+    _completed = models.BigIntegerField(db_column="completed")
     completed = time_property("_completed")
 
     class Meta:
