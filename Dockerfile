@@ -29,6 +29,7 @@ ARG BUILD_DEPENDENCIES="g++ gcc libc6-dev libpq-dev zlib1g-dev"
 COPY ./requirements ./requirements
 RUN apt-get update \
     && apt-get install --assume-yes --no-install-recommends ${BUILD_DEPENDENCIES} \
+    && python3 -m pip install pip --upgrade \
     && python3 -m pip install --no-cache-dir -r ${REQ_FILE} \
     && if [ "${REQ_FILE}" = "requirements/tests.txt" ]; then \
         echo "Installing Playwright browsers..."; \

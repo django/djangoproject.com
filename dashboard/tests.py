@@ -1,5 +1,6 @@
 import datetime
 import json
+from http import HTTPStatus
 from operator import attrgetter
 from unittest import mock
 
@@ -205,12 +206,9 @@ class GitHubSearchCountMetricTestCase(TestCase, MetricMixin):
 
 
 class UpdateMetricCommandTestCase(TestCase):
-    github_url = (
-        "https://api.github.com/repos/django/django/pulls"
-        "?state=closed&per_page=100&page=1"
-    )
-
-    def setUp(self):
+    @requests_mock.mock()
+    @mock.patch("dashboard.management.commands.update_metrics.reset_generation_key")
+    def test_update_metric(self, mocker, mock_reset_generation_key):
         GithubItemCountMetric.objects.create(
             name="Pull Requests (Closed)",
             link_url="https://github.com/django/django/pulls",
@@ -220,15 +218,40 @@ class UpdateMetricCommandTestCase(TestCase):
             unit="pull request",
             api_url="https://api.github.com/repos/django/django/pulls?state=closed",
         )
-
-    @requests_mock.mock()
-    @mock.patch("dashboard.utils.reset_generation_key")
-    def test_update_metric(self, mocker, mock_reset_generation_key):
-        mocker.get(self.github_url, text=json.dumps([{"id": i} for i in range(10)]))
+        github_url = (
+            "https://api.github.com/repos/django/django/pulls"
+            "?state=closed&per_page=100&page=1"
+        )
+        mocker.get(github_url, text=json.dumps([{"id": i} for i in range(10)]))
         management.call_command("update_metrics", verbosity=0)
         self.assertTrue(mock_reset_generation_key.called)
         data = GithubItemCountMetric.objects.last().data.last()
         self.assertEqual(data.measurement, 10)
+
+    @requests_mock.mock()
+    @mock.patch("dashboard.management.commands.update_metrics.reset_generation_key")
+    def test_ignore_rate_limit_failure(self, mocker, mock_reset_generation_key):
+        GitHubSearchCountMetric.objects.create(
+            name="Commits today",
+            link_url="https://github.com/django/django/commits",
+            period="daily",
+            unit_plural="commits",
+            slug="commits-today",
+            unit="commit",
+            api_url="https://api.github.com/search/commits",
+        )
+        today = datetime.date.today().isoformat()
+        github_url = (
+            "https://api.github.com/search/commits?per_page=1"
+            f"&q=repo:django/django+committer-date:{today}"
+        )
+        mocker.get(
+            github_url,
+            status_code=HTTPStatus.FORBIDDEN,
+            text=json.dumps({"reason": "rate limit exceeded"}),
+        )
+        management.call_command("update_metrics", verbosity=0)
+        self.assertTrue(mock_reset_generation_key.called)
 
 
 class FixTracMetricsCommandTestCase(TracDBCreateDatabaseMixin, TestCase):

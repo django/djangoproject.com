@@ -258,13 +258,28 @@
 
       </tbody>
 
+      <tbody class="sponsor-comparison-section">
+        <tr class="sponsor-comparison-heading"><th colspan="7" scope="rowgroup"><h3>Optional add-on</h3></th></tr>
+
+        <tr>
+          <th scope="row">Top-level sponsorship of DjangoCon US, DjangoCon Europe, and DjangoCon Africa (every two years). About $50,000 in value.</th>
+          <td>+$25,000/year</td>
+          <td>+$25,000/year</td>
+          <td><i aria-label="{% translate 'Not included' %}" class="icon icon-minus"></i></td>
+          <td><i aria-label="{% translate 'Not included' %}" class="icon icon-minus"></i></td>
+          <td><i aria-label="{% translate 'Not included' %}" class="icon icon-minus"></i></td>
+          <td><i aria-label="{% translate 'Not included' %}" class="icon icon-minus"></i></td>
+        </tr>
+
+      </tbody>
+
     </table>
   </div>
   <p>
-    {% url 'homepage' as home_url %}
+    {% url 'foundation_donate' as donate_url %}
     {% blocktranslate trimmed %}
       For organizations not able to meet the levels for corporate membership,
-      please take a look at our <a href="{{ home_url }}foundation/donate/">Giving
+      please take a look at our <a href="{{ donate_url }}">Giving
         FAQ</a> page for other opportunities.
     {% endblocktranslate %}
   </p>

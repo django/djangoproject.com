@@ -15,9 +15,15 @@ from django.urls import reverse
 from django_hosts.resolvers import reverse as django_hosts_reverse
 
 from djangoproject.tests import ReleaseMixin, patch_captcha
-from members.models import CorporateMember, Invoice
+from members.models import (
+    CORPORATE_MEMBERSHIP_AMOUNTS,
+    MEMBERSHIP_TO_KEY,
+    CorporateMember,
+    Invoice,
+)
 
 from ..models import DjangoHero, Donation
+from ..sponsorship import PLANS
 from .utils import ImageFileFactory, TemporaryMediaRootMixin
 
 
@@ -52,6 +58,59 @@ class TestSponsor(ReleaseMixin, TestCase):
                 self.assertEqual(detail.status_code, 200)
                 self.assertContains(detail, 'href="#contact"')
                 self.assertContains(detail, reverse("sponsor_prospectus_plans"))
+
+    def test_only_the_top_two_plans_offer_the_djangocon_add_on(self):
+        overview = self.client.get(reverse("sponsor"))
+        for plan in PLANS:
+            offered = plan["slug"] in ("fellow", "diamond")
+            url = reverse("sponsor_plan", kwargs={"slug": plan["slug"]})
+            detail = self.client.get(url)
+            with self.subTest(slug=plan["slug"]):
+                self.assertContains(overview, f'{url}#add-on"', count=int(offered))
+                self.assertContains(detail, "+$25,000", count=int(offered))
+                self.assertContains(
+                    detail,
+                    'type="radio" name="sponsorship"',
+                    count=2 if offered else 0,
+                )
+
+    def test_plan_page_leads_with_the_highlights(self):
+        """
+        The card highlights are the curated pitch, so the detail page repeats
+        them above the full breakdown rather than only listing every benefit.
+        """
+        response = self.client.get(reverse("sponsor_plan", kwargs={"slug": "diamond"}))
+        self.assertContains(response, "What sets this tier apart")
+        self.assertContains(
+            response, "Recognition in release notes and the website footer"
+        )
+        highlights = response.content.index(b"What sets this tier apart")
+        detail = response.content.index(b"Your membership in detail")
+        self.assertLess(highlights, detail)
+
+    def test_card_lists_what_the_tier_adds_and_the_page_its_headlines(self):
+        """
+        The Fellow card sits beside "Everything in Diamond", so it leaves out
+        the release notes recognition Diamond already has. The plan page has no
+        such line, so it leads with it.
+        """
+        release_notes = "Recognition in release notes and the website footer"
+        overview = self.client.get(reverse("sponsor")).content.decode()
+        start = overview.index('id="plan-fellow"')
+        end = overview.index("</article>", start)
+        card = overview[start:end]
+        self.assertIn("Everything in Diamond", card)
+        self.assertNotIn(release_notes, card)
+        detail = self.client.get(reverse("sponsor_plan", kwargs={"slug": "fellow"}))
+        self.assertContains(detail, release_notes)
+
+    def test_each_plan_matches_its_membership_level(self):
+        for plan in PLANS:
+            with self.subTest(slug=plan["slug"]):
+                key = MEMBERSHIP_TO_KEY[plan["membership_level"]]
+                self.assertEqual(
+                    plan["price"], f"{CORPORATE_MEMBERSHIP_AMOUNTS[key]:,}"
+                )
 
     def test_only_current_sponsors_of_this_plan_are_shown(self):
         for name, level, expiration in [

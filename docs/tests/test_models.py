@@ -117,6 +117,26 @@ class ModelsTests(TestCase):
         self.assertFalse(d.is_dev)
         self.assertFalse(d.is_preview)
 
+    def test_most_recent_calendar_patch_release_considered(self):
+        today = datetime.date.today()
+        day = datetime.timedelta(1)
+        r = Release.objects.create(
+            version="2028", is_active=True, date=today - 15 * day
+        )
+        d = DocumentRelease.objects.create(release=r)
+        r2 = Release.objects.create(
+            version="2028.1", is_active=True, date=today - 5 * day
+        )
+
+        # Publishing 2028.1 ends the life of 2028 itself, but not that of the
+        # series, whose patch number is the minor component.
+        r.refresh_from_db()
+        self.assertEqual(r.eol_date, r2.date)
+
+        self.assertTrue(d.is_supported)
+        self.assertFalse(d.is_dev)
+        self.assertFalse(d.is_preview)
+
 
 class ManagerTests(TestCase):
     @classmethod
@@ -637,6 +657,15 @@ class UpdateDocTests(TestCase):
         )
         document = release.documents.get()
         self.assertEqual(document.path, "nonexcluded/bar")
+
+    def test_sync_to_db_deletes_document_without_category(self):
+        document = self.release.documents.create(
+            path="uncategorized",
+            title="Uncategorized document",
+            metadata={},
+        )
+        self.release.sync_to_db([])
+        self.assertFalse(Document.objects.filter(pk=document.pk).exists())
 
     def test_sync_to_db_not_delete_website_docs(self):
         Document.objects.create(
