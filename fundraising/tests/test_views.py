@@ -483,6 +483,22 @@ class TestThankYou(ReleaseMixin, TestCase):
         response = self.client.get(self.url)
         self.assertTemplateUsed(response, "fundraising/thank-you.html")
 
+    def test_share_links(self):
+        response = self.client.get(self.url)
+        for platform, url in [
+            ("Bluesky", "https://bsky.app/intent/compose?text="),
+            ("LinkedIn", "https://www.linkedin.com/sharing/share-offsite/?url="),
+            ("Mastodon", "https://share.joinmastodon.org/#text="),
+            ("X", "https://x.com/intent/post?text="),
+        ]:
+            with self.subTest(platform=platform):
+                self.assertContains(response, f'<a href="{url}')
+                self.assertContains(response, f"Share on {platform}</a>")
+
+    def test_no_third_party_share_script(self):
+        response = self.client.get(self.url)
+        self.assertNotContains(response, "platform.twitter.com")
+
 
 class TestManageDonations(ReleaseMixin, TestCase):
     past_donations_header = "<h2>Your past donations</h2>"
