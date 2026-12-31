@@ -83,7 +83,7 @@ markdown==3.10.2
     # via
     #   djangoproject-com
     #   pymdown-extensions
-markupsafe==3.0.3
+markupsafe==3.0.4
     # via jinja2
 mypy-extensions==1.1.0
     # via black
@@ -143,7 +143,7 @@ snowballstemmer==3.1.1
     # via sphinx
 sorl-thumbnail==12.11.0
     # via djangoproject-com
-soupsieve==3.0.4
+soupsieve==4.0
     # via beautifulsoup4
 sphinx==9.1.1
     # via
@@ -182,6 +182,6 @@ tzdata==2026.3 ; sys_platform == 'win32'
     # via
     #   django
     #   psycopg
-urllib3==2.7.0
+urllib3==2.8.0
     # via requests
 watchdog==6.0.0

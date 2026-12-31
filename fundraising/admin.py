@@ -104,8 +104,15 @@ class PaymentAdmin(admin.ModelAdmin):
 @admin.register(SponsorshipInquiry)
 class SponsorshipInquiryAdmin(admin.ModelAdmin):
     date_hierarchy = "created"
-    list_display = ["name", "email", "membership_level", "created", "corporate_member"]
-    list_filter = ["membership_level", "created"]
+    list_display = [
+        "name",
+        "email",
+        "membership_level",
+        "djangocon_add_on",
+        "created",
+        "corporate_member",
+    ]
+    list_filter = ["membership_level", "djangocon_add_on", "created"]
     list_select_related = ["corporate_member"]
     raw_id_fields = ["corporate_member"]
     readonly_fields = ["created"]
