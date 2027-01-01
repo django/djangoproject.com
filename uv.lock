@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.12.*"
 
 [[package]]
@@ -383,6 +383,7 @@ dev = [
     { name = "black" },
     { name = "coverage" },
     { name = "django-debug-toolbar" },
+    { name = "django-storages", extra = ["boto3"] },
     { name = "playwright" },
     { name = "prek" },
     { name = "psycopg", extra = ["binary"] },
@@ -400,6 +401,7 @@ prod = [
 ]
 tests = [
     { name = "coverage" },
+    { name = "django-storages", extra = ["boto3"] },
     { name = "playwright" },
     { name = "psycopg", extra = ["binary"] },
     { name = "requests-mock" },
@@ -442,6 +444,7 @@ dev = [
     { name = "black", specifier = "==26.10.1" },
     { name = "coverage", specifier = "==7.15.2" },
     { name = "django-debug-toolbar", specifier = "==7.0.0" },
+    { name = "django-storages", extras = ["boto3"], specifier = "==1.14.6" },
     { name = "playwright", specifier = "==1.62.0" },
     { name = "prek", specifier = "==0.4.11" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.4" },
@@ -459,6 +462,7 @@ prod = [
 ]
 tests = [
     { name = "coverage", specifier = "==7.15.2" },
+    { name = "django-storages", extras = ["boto3"], specifier = "==1.14.6" },
     { name = "playwright", specifier = "==1.62.0" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.4" },
     { name = "requests-mock", specifier = "==1.12.1" },

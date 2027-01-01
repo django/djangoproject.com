@@ -1,11 +1,19 @@
+import io
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 from subprocess import CalledProcessError
 from unittest.mock import ANY, MagicMock, patch
 
+from django.core.exceptions import ImproperlyConfigured
+from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
+from storages.backends.s3 import S3Storage
+
+from djangoproject.testing import FakeS3Session
 
 from ..management.commands.build_doc_release import Command
 from ..management.commands.update_docs import Command as UpdateDocsCommand
@@ -180,3 +188,156 @@ class UpdateDocsResilienceTests(TestCase):
 
         self.assertEqual(attempted, [failing_release, other_release])
         mock_capture.assert_called_once_with(error, flush=True)
+
+
+class BuildDocReleaseZipStorageTests(TestCase):
+    def setUp(self):
+        self.release = DocumentRelease.objects.create(lang="en", release=None)
+
+    def _prepare_html_build(self, docs_root):
+        source_dir = docs_root / "sources" / "dev" / "docs"
+        (source_dir / "_ext").mkdir(parents=True, exist_ok=True)
+        (source_dir / "_ext" / "djangodocs.py").write_text("")
+        (source_dir / "conf.py").write_text("extensions = []\n")
+
+    def _run_build(self, docs_root, content="<h1>Hello</h1>", **extra_settings):
+        def fake_sphinx_run(command, **kwargs):
+            if command[command.index("--builder") + 1] == "html":
+                html_dir = Path(command[-1])
+                (html_dir / "index.html").write_text(content)
+                ref_dir = html_dir / "ref"
+                ref_dir.mkdir(exist_ok=True)
+                (ref_dir / "models.html").write_text(f"<p>{content}</p>")
+                doctrees_dir = html_dir / ".doctrees"
+                doctrees_dir.mkdir(exist_ok=True)
+                (doctrees_dir / "index.doctree").write_text("ignored")
+                nested_doctrees_dir = ref_dir / ".doctrees"
+                nested_doctrees_dir.mkdir(exist_ok=True)
+                (nested_doctrees_dir / "models.doctree").write_text("ignored")
+            return MagicMock(stderr="")
+
+        with (
+            override_settings(DOCS_BUILD_ROOT=docs_root, **extra_settings),
+            patch(
+                "docs.management.commands.build_doc_release.subprocess.run",
+                side_effect=fake_sphinx_run,
+            ),
+            patch("docs.management.commands.build_doc_release.subprocess.check_call"),
+            patch(
+                "docs.management.commands.build_doc_release.gen_decoded_documents",
+                return_value=[],
+            ),
+            patch.object(Command, "_setup_stable_symlink"),
+            patch.object(DocumentRelease, "sync_to_db"),
+        ):
+            call_command("build_doc_release", "dev", "--language", "en", verbosity=0)
+
+    def test_saves_and_overwrites_zip_in_filesystem_storage(self):
+        with (
+            tempfile.TemporaryDirectory() as docs_tmp,
+            tempfile.TemporaryDirectory() as media_tmp,
+        ):
+            docs_root = Path(docs_tmp)
+            media_root = Path(media_tmp)
+            self._prepare_html_build(docs_root)
+            self._run_build(docs_root, content="<h1>First</h1>", MEDIA_ROOT=media_root)
+
+            zip_path = media_root / "docs" / "django-docs-dev-en.zip"
+            self.assertTrue(zip_path.exists())
+            with zipfile.ZipFile(zip_path) as zf:
+                self.assertEqual(
+                    sorted(zf.namelist()), ["index.html", "ref/models.html"]
+                )
+                self.assertEqual(zf.read("index.html"), b"<h1>First</h1>")
+                self.assertEqual(zf.read("ref/models.html"), b"<p><h1>First</h1></p>")
+
+            self._run_build(docs_root, content="<h1>Second</h1>", MEDIA_ROOT=media_root)
+
+            self.assertEqual(list((media_root / "docs").iterdir()), [zip_path])
+            with zipfile.ZipFile(zip_path) as zf:
+                self.assertEqual(zf.read("index.html"), b"<h1>Second</h1>")
+                self.assertEqual(zf.read("ref/models.html"), b"<p><h1>Second</h1></p>")
+
+    def test_saves_and_overwrites_zip_in_s3_storage(self):
+        store = {}
+        fake_session = FakeS3Session(store)
+        s3_storages = {
+            "default": {
+                "BACKEND": "storages.backends.s3.S3Storage",
+                "OPTIONS": {
+                    "bucket_name": "docs-bucket",
+                    "region_name": "us-east-1",
+                    "file_overwrite": False,
+                },
+            }
+        }
+        with (
+            tempfile.TemporaryDirectory() as docs_tmp,
+            tempfile.TemporaryDirectory() as media_tmp,
+            patch.object(S3Storage, "_create_session", return_value=fake_session),
+        ):
+            docs_root = Path(docs_tmp)
+            media_root = Path(media_tmp)
+            self._prepare_html_build(docs_root)
+            self._run_build(
+                docs_root,
+                content="<h1>First</h1>",
+                MEDIA_ROOT=media_root,
+                STORAGES=s3_storages,
+            )
+
+            # Zip must go to S3, not local MEDIA_ROOT.
+            self.assertFalse((media_root / "docs").exists())
+            key = ("docs-bucket", "docs/django-docs-dev-en.zip")
+            self.assertEqual(list(store.keys()), [key])
+            data, meta = store[key]
+            self.assertEqual(meta["ContentType"], "application/zip")
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                self.assertEqual(
+                    sorted(zf.namelist()), ["index.html", "ref/models.html"]
+                )
+                self.assertEqual(zf.read("index.html"), b"<h1>First</h1>")
+                self.assertEqual(zf.read("ref/models.html"), b"<p><h1>First</h1></p>")
+
+            self._run_build(
+                docs_root,
+                content="<h1>Second</h1>",
+                MEDIA_ROOT=media_root,
+                STORAGES=s3_storages,
+            )
+
+            self.assertEqual(list(store.keys()), [key])
+            data, meta = store[key]
+            self.assertEqual(meta["ContentType"], "application/zip")
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                self.assertEqual(zf.read("index.html"), b"<h1>Second</h1>")
+                self.assertEqual(zf.read("ref/models.html"), b"<p><h1>Second</h1></p>")
+
+    def test_rejects_unsupported_storage_without_deleting_existing_zip(self):
+        memory_storage = InMemoryStorage()
+        memory_storage.save("docs/django-docs-dev-en.zip", ContentFile(b"existing"))
+        storages_cfg = {
+            "default": {
+                "BACKEND": "django.core.files.storage.InMemoryStorage",
+            }
+        }
+        with (
+            tempfile.TemporaryDirectory() as docs_tmp,
+            patch(
+                "djangoproject.storage.get_overwrite_storage",
+                return_value=memory_storage,
+            ),
+            patch(
+                "docs.management.commands.build_doc_release.capture_sentry_exception"
+            ),
+        ):
+            docs_root = Path(docs_tmp)
+            self._prepare_html_build(docs_root)
+            with self.assertRaises(ImproperlyConfigured):
+                self._run_build(
+                    docs_root, content="<h1>New</h1>", STORAGES=storages_cfg
+                )
+
+            self.assertTrue(memory_storage.exists("docs/django-docs-dev-en.zip"))
+            with memory_storage.open("docs/django-docs-dev-en.zip", "rb") as fp:
+                self.assertEqual(fp.read(), b"existing")
