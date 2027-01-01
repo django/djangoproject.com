@@ -3,7 +3,7 @@
   {% if corporate_members.sponsored_fellow %}
     <h3>{% blocktranslate trimmed with amount=corporate_membership_amounts.sponsored_fellow|intcomma %}
       Sponsored Fellow Corporate Members (${{ amount }}+){% endblocktranslate %}</h3>
-    <div>
+    <div class="hero-grid">
       {% for obj in corporate_members.sponsored_fellow %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
       {% endfor %}
@@ -13,7 +13,7 @@
   {% if corporate_members.diamond %}
     <h3>{% blocktranslate trimmed with amount=corporate_membership_amounts.diamond|intcomma %}
       Diamond Corporate Members (${{ amount }}+){% endblocktranslate %}</h3>
-    <div>
+    <div class="hero-grid">
       {% for obj in corporate_members.diamond %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
       {% endfor %}
@@ -23,7 +23,7 @@
   {% if corporate_members.platinum %}
     <h3>{% blocktranslate trimmed with amount=corporate_membership_amounts.platinum|intcomma %}
       Platinum Corporate Members (${{ amount }}+){% endblocktranslate %}</h3>
-    <div>
+    <div class="hero-grid">
       {% for obj in corporate_members.platinum %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
       {% endfor %}
@@ -33,7 +33,7 @@
   {% if corporate_members.gold %}
     <h3>{% blocktranslate trimmed with amount=corporate_membership_amounts.gold|intcomma %}
       Gold Corporate Members (${{ amount }}+){% endblocktranslate %}</h3>
-    <div>
+    <div class="hero-grid">
       {% for obj in corporate_members.gold %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
       {% endfor %}
@@ -43,7 +43,7 @@
   {% if corporate_members.silver %}
     <h3>{% blocktranslate trimmed with amount=corporate_membership_amounts.silver|intcomma %}
       Silver Corporate Members (${{ amount }}+){% endblocktranslate %}</h3>
-    <div>
+    <div class="hero-grid">
       {% for obj in corporate_members.silver %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
       {% endfor %}
@@ -53,7 +53,7 @@
   {% if corporate_members.bronze %}
     <h3>{% blocktranslate trimmed with amount=corporate_membership_amounts.bronze|intcomma %}
       Bronze Corporate Members (${{ amount }}+){% endblocktranslate %}</h3>
-    <div>
+    <div class="hero-grid">
       {% for obj in corporate_members.bronze %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
       {% endfor %}
@@ -62,7 +62,7 @@
 
   <h3><a id="in-kind-donors" href="#in-kind-donors">{% translate "In-kind donors" %}</a></h3>
   <p>{% translate "These donors help with significant non-cash contributions." %}</p>
-  <div>
+  <div class="hero-grid">
     {% with show_description=True %}
       {% for obj in inkind_donors %}
         {% include "fundraising/includes/_hero_with_logo.html" %}
@@ -78,7 +78,7 @@
       and have donated in the last {{ display_donor_days }} days.
     {% endblocktranslate %}
   </p>
-  <div>
+  <div class="hero-grid">
     {% for obj in leaders %}
       {% include "fundraising/includes/_hero_with_logo.html" %}
     {% endfor %}
@@ -90,7 +90,7 @@
       Our donor roll for all donations made in the last {{ display_donor_days }} days.
     {% endblocktranslate %}
   </p>
-  <div>
+  <div class="donor-roll">
     {% for donor in heroes %}
       <div class="no-logo-hero">
         {% if donor.url %}<a href="{{ donor.url }}" rel="nofollow">{% endif %}{% spaceless %}
