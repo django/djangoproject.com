@@ -1951,6 +1951,32 @@ h2+.list-link-soup {
                     background-position: -334px -12px;
                 }
             }
+
+            // Show the final icon states without animating.
+            @media (prefers-reduced-motion: reduce) {
+                transform: none;
+                transition: none;
+
+                &.icon-bolt {
+                    background-position: -150px -269px;
+                }
+
+                &.icon-briefcase {
+                    background-position: -354px -7px;
+                }
+
+                &.icon-lock {
+                    background-position: -36px -96px;
+                }
+
+                &.icon-dashboard {
+                    background-position: -270px -9px;
+                }
+
+                &.icon-cogs {
+                    background-position: -334px -12px;
+                }
+            }
         }
     }
 
@@ -1978,6 +2004,11 @@ h2+.list-link-soup {
 
             &.inview {
                 transform: rotate(0turn);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                transform: none;
+                transition: none;
             }
         }
 
@@ -3436,6 +3467,15 @@ hr {
             &.faded {
                 opacity: 0.05;
                 animation: pixel-pulse 3s infinite;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                -webkit-transition: none;
+                transition: none;
+
+                &.faded {
+                    animation: none;
+                }
             }
         }
 
