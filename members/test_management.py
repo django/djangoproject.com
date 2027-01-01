@@ -2,9 +2,10 @@ from datetime import date, timedelta
 from io import StringIO
 from unittest.mock import MagicMock, patch
 
+import requests
 from django.conf import settings
 from django.core import mail
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils.formats import localize
 
@@ -74,12 +75,14 @@ SAMPLE_HTML = """
 <h3>Platinum Corporate Members ($30,000+)</h3>
 <ul class="corporate-members">
 <li>
-  <img src="https://media.example.com/logo.png" alt="Acme" class="corporate-member-logo" />
+  <img src="https://media.example.com/logo.png" alt="Acme"
+       class="corporate-member-logo" />
   <h3><a href="https://acme.example.com/">Acme</a></h3>
   <p>On top.<br>Second line.</p>
 </li>
 <li>
-  <img src="https://media.example.com/other.jpg" alt="Widgets R Us" class="corporate-member-logo" />
+  <img src="https://media.example.com/other.jpg" alt="Widgets R Us"
+       class="corporate-member-logo" />
   <h3><a href="https://widgets.example.com/">Widgets R Us</a></h3>
   <p>Makes widgets.</p>
 </li>
@@ -141,3 +144,80 @@ class ImportDemoCorporateMembersTests(TestCase):
         self.assertEqual(
             CorporateMember.objects.get(display_name="Acme").invoice_set.count(), 1
         )
+
+    def test_parse_skips_unknown_tiers_and_members_without_names(self):
+        page = """
+        <h3>Partner Corporate Members ($1,000+)</h3>
+        <ul class="corporate-members">
+        <li><h3><a href="https://ignored.example.com/">Ignored</a></h3></li>
+        </ul>
+        <h3>Platinum Corporate Members ($30,000+)</h3>
+        <ul class="corporate-members">
+        <li><p>No name or logo.</p></li>
+        <li>
+          <h3><a href="https://nologo.example.com/">No Logo Co</a></h3>
+          <p>Text only.</p>
+        </li>
+        </ul>
+        """
+
+        entries = ImportCommand().parse(page)
+
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["name"], "No Logo Co")
+        self.assertEqual(entries[0]["url"], "https://nologo.example.com/")
+        self.assertEqual(entries[0]["description"], "Text only.")
+        self.assertEqual(entries[0]["logo"], "")
+        self.assertEqual(entries[0]["level"], PLATINUM_MEMBERSHIP)
+
+    @patch("members.management.commands.import_demo_corporate_members.requests.get")
+    def test_handle_raises_command_error_when_fetch_fails(self, mock_get):
+        mock_get.side_effect = requests.RequestException("network down")
+
+        with self.assertRaisesMessage(
+            CommandError, "Could not fetch https://www.djangoproject.com/"
+        ):
+            call_command(
+                "import_demo_corporate_members", stdout=StringIO(), verbosity=0
+            )
+
+        self.assertEqual(CorporateMember.objects.count(), 0)
+
+    @patch("members.management.commands.import_demo_corporate_members.requests.get")
+    def test_handle_raises_command_error_when_no_members_found(self, mock_get):
+        response = MagicMock()
+        response.text = "<html><body>No tiers here.</body></html>"
+        response.raise_for_status.return_value = None
+        mock_get.return_value = response
+
+        with self.assertRaisesMessage(CommandError, "No corporate members were found"):
+            call_command(
+                "import_demo_corporate_members", stdout=StringIO(), verbosity=0
+            )
+
+        self.assertEqual(CorporateMember.objects.count(), 0)
+
+    @patch("members.management.commands.import_demo_corporate_members.requests.get")
+    def test_handle_continues_when_logo_download_fails(self, mock_get):
+        def fake_get(url, *args, **kwargs):
+            if "corporate-members" in url:
+                response = MagicMock()
+                response.text = SAMPLE_HTML
+                response.raise_for_status.return_value = None
+                return response
+            raise requests.RequestException("logo gone")
+
+        mock_get.side_effect = fake_get
+        stderr = StringIO()
+
+        call_command(
+            "import_demo_corporate_members",
+            stdout=StringIO(),
+            stderr=stderr,
+            verbosity=0,
+        )
+
+        member = CorporateMember.objects.get(display_name="Acme")
+        self.assertFalse(member.logo)
+        self.assertEqual(CorporateMember.objects.count(), 2)
+        self.assertIn("Could not download logo", stderr.getvalue())
