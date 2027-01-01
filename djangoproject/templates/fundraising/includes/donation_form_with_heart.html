@@ -27,11 +27,6 @@
             <strong>${{ amount }} donated</strong> of a ${{ goal }} USD goal for {{ start_date }}
           {% endblocktranslate %}
         </li>
-        <li>
-          {% blocktranslate trimmed with expected=expected_amount|intcomma %}
-            To reach our goal, we should have raised ${{ expected }} by this point
-          {% endblocktranslate %}
-        </li>
       </ul>
 
       <div class="donate">

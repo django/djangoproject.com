@@ -107,6 +107,17 @@ def do_pygments(parser, token):
     return PygmentsNode(parser.compile_filter(tokens[1]), nodelist)
 
 
+@register.filter
+@stringfilter
+def has_toc_sections(toc):
+    """
+    Return True if a page's table of contents lists sections below the page
+    title. Sphinx always lists the page title itself, so a page without
+    sections has a table of contents with a single entry.
+    """
+    return len(re.findall(r"<li[\s>]", toc)) > 1
+
+
 @register.filter(name="fragment")
 @stringfilter
 def generate_scroll_to_text_fragment(highlighted_text):

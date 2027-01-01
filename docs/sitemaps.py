@@ -13,7 +13,9 @@ class DocsSitemap(LocationAbsoluteUrlMixin, Sitemap):
     def items(self):
         return (
             Document.objects.filter(release__lang=self.lang)
-            .exclude(metadata__parents=DocumentationCategory.WEBSITE)
+            .exclude(parents=DocumentationCategory.WEBSITE)
+            # Exclude generated sources.
+            .exclude(path__startswith="_modules")
             .order_by("-release__release", "path")
             .select_related("release__release")
         )

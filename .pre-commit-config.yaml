@@ -37,12 +37,12 @@ repos:
           - id: django-upgrade
 
     - repo: https://github.com/psf/black-pre-commit-mirror
-      rev: 26.10.1
+      rev: 26.12.0
       hooks:
           - id: black
 
     - repo: https://github.com/rbubley/mirrors-prettier
-      rev: v3.9.10
+      rev: v3.10.3
       hooks:
           - id: prettier
             # https://github.com/rbubley/mirrors-prettier/issues/3
@@ -56,7 +56,7 @@ repos:
           - id: flake8
 
     - repo: https://github.com/astral-sh/ruff-pre-commit
-      rev: v0.17.3
+      rev: v0.17.8
       hooks:
           - id: ruff-check
             args: ["--fix", "--show-fixes"]
@@ -79,12 +79,12 @@ repos:
             args: [--target-version, "6.0"]
 
     - repo: https://github.com/tox-dev/pyproject-fmt
-      rev: v2.30.3
+      rev: v2.31.6
       hooks:
           - id: pyproject-fmt
 
     - repo: https://github.com/astral-sh/uv-pre-commit
-      rev: 0.13.6
+      rev: 0.13.15
       hooks:
           - name: Check lock file
             id: uv-lock

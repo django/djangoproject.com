@@ -13,7 +13,10 @@ class Command(BaseCommand):
                     self.stdout.write(
                         "Updating %s ... " % metric.name.lower(), ending=""
                     )
-                datum = metric.data.create(measurement=metric.fetch())
+                try:
+                    datum = metric.data.create(measurement=metric.fetch())
+                except RuntimeError:
+                    continue
                 if verbose:
                     print(datum.measurement)
         reset_generation_key()
