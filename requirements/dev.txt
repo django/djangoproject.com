@@ -17,6 +17,12 @@ babel==2.18.0
 beautifulsoup4==4.15.0
     # via pydata-sphinx-theme
 black==26.10.1
+boto3==1.43.95
+    # via django-storages
+botocore==1.43.123
+    # via
+    #   boto3
+    #   s3transfer
 certifi==2026.10.19
     # via requests
 charset-normalizer==3.5.0
@@ -37,6 +43,7 @@ django==6.1.4
     #   django-push
     #   django-read-only
     #   django-recaptcha
+    #   django-storages
     #   djangoproject-com
 django-admin-dracula==0.0.3
     # via djangoproject-com
@@ -57,6 +64,7 @@ django-recaptcha==4.1.0
     # via djangoproject-com
 django-registration-redux==2.13
     # via djangoproject-com
+django-storages==1.14.6
 docutils==0.21.2
     # via
     #   djangoproject-com
@@ -77,6 +85,10 @@ jinja2==3.1.6
     #   djangoproject-com
     #   pydata-sphinx-theme
     #   sphinx
+jmespath==1.1.0
+    # via
+    #   boto3
+    #   botocore
 libsass==0.23.0
     # via djangoproject-com
 markdown==3.10.2
@@ -119,7 +131,9 @@ pykismet3==0.1.1
 pymdown-extensions==11.0.1
     # via djangoproject-com
 python-dateutil==2.9.0.post0
-    # via djangoproject-com
+    # via
+    #   botocore
+    #   djangoproject-com
 pytokens==0.4.1
     # via black
 pyyaml==6.0.3
@@ -137,6 +151,8 @@ requests-mock==1.12.1
 roman-numerals==4.1.0
     # via sphinx
 ruff==0.16.3
+s3transfer==0.19.3
+    # via boto3
 six==1.17.0
     # via python-dateutil
 snowballstemmer==3.1.1
@@ -183,5 +199,7 @@ tzdata==2026.3 ; sys_platform == 'win32'
     #   django
     #   psycopg
 urllib3==2.8.0
-    # via requests
+    # via
+    #   botocore
+    #   requests
 watchdog==6.0.0

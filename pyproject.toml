@@ -57,6 +57,7 @@ prod = [
 # TODO: Consider merging with dev group
 tests = [
     "coverage==7.15.2",
+    "django-storages[boto3]==1.14.6",
     "playwright==1.62.0",
     "psycopg[binary]==3.3.4",
     "requests-mock==1.12.1",

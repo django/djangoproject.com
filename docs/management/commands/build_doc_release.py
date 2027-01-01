@@ -21,13 +21,17 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from contextlib import closing
 from pathlib import Path
 
 from django.conf import settings
+from django.core.files import File
 from django.core.management import BaseCommand, CommandError
 from django.utils.translation import to_locale
+
+from djangoproject.storage import save_overwriting
 
 from ...models import DocumentRelease
 from ...utils import capture_sentry_exception
@@ -174,28 +178,31 @@ class Command(BaseCommand):
 
         #
         # Create a zip file of the HTML build for offline reading.
-        # This gets moved into MEDIA_ROOT for downloading.
+        # This gets saved to default storage for downloading.
         #
         html_build_dir = parent_build_dir / "_build" / html_builder
         zipfile_name = f"django-docs-{release.version}-{release.lang}.zip"
-        zipfile_path = settings.MEDIA_ROOT / "docs" / zipfile_name
-        if not zipfile_path.parent.exists():
-            zipfile_path.parent.mkdir(parents=True)
+        zip_storage_path = f"docs/{zipfile_name}"
         if self.verbosity >= 2:
-            self.stdout.write("  build zip (into %s)" % zipfile_path)
+            self.stdout.write("  build zip (into %s)" % zip_storage_path)
 
         def zipfile_inclusion_filter(file_path):
             return ".doctrees" not in file_path.parts
 
-        with closing(
-            zipfile.ZipFile(str(zipfile_path), "w", compression=zipfile.ZIP_DEFLATED)
-        ) as zf:
-            for root, dirs, files in os.walk(str(html_build_dir)):
-                for f in files:
-                    file_path = Path(os.path.join(root, f))
-                    if zipfile_inclusion_filter(file_path):
-                        rel_path = str(file_path.relative_to(html_build_dir))
-                        zf.write(str(file_path), rel_path)
+        with tempfile.TemporaryFile() as tmp_file:
+            with closing(
+                zipfile.ZipFile(tmp_file, "w", compression=zipfile.ZIP_DEFLATED)
+            ) as zf:
+                for root, dirs, files in os.walk(str(html_build_dir)):
+                    for f in files:
+                        file_path = Path(os.path.join(root, f))
+                        if zipfile_inclusion_filter(file_path):
+                            rel_path = str(file_path.relative_to(html_build_dir))
+                            zf.write(str(file_path), rel_path)
+            tmp_file.seek(0)
+            zip_file = File(tmp_file, name=zipfile_name)
+            zip_file.content_type = "application/zip"
+            save_overwriting(zip_storage_path, zip_file)
 
         #
         # Copy the build results to the directory used for serving

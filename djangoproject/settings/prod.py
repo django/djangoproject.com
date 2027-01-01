@@ -42,8 +42,6 @@ LOGGING["loggers"]["django.request"]["handlers"].append("syslog")
 
 MEDIA_ROOT = DATA_DIR / "media"
 
-MEDIA_URL = f"https://media.{DOMAIN_NAME}/"
-
 MIDDLEWARE = (
     ["django.middleware.cache.UpdateCacheMiddleware"]
     + MIDDLEWARE
@@ -52,14 +50,61 @@ MIDDLEWARE = (
 
 SESSION_COOKIE_SECURE = True
 
-STORAGES = {
-    "default": {
+AWS_STORAGE_BUCKET_NAME = (
+    (SECRETS.get("aws_storage_bucket_name") or "").strip()
+    or (os.getenv("AWS_STORAGE_BUCKET_NAME") or "").strip()
+    or None
+)
+AWS_S3_REGION_NAME = (
+    (SECRETS.get("aws_s3_region_name") or "").strip()
+    or (os.getenv("AWS_S3_REGION_NAME") or "").strip()
+    or None
+)
+
+if AWS_STORAGE_BUCKET_NAME:
+    _custom_domain = (
+        (SECRETS.get("aws_s3_custom_domain") or "").strip()
+        or (os.getenv("AWS_S3_CUSTOM_DOMAIN") or "").strip()
+        or f"media.{DOMAIN_NAME}"
+    ).rstrip("/")
+    if "://" in _custom_domain or "/" in _custom_domain:
+        raise ValueError(
+            "AWS_S3_CUSTOM_DOMAIN must be a hostname without a scheme or path."
+        )
+    # Mirror key S3 options as top-level AWS_* settings because
+    # sorl-thumbnail==12.11.0 instantiates THUMBNAIL_STORAGE and deserialized
+    # cached images via zero-arg S3Storage(), ignoring STORAGES[...]["OPTIONS"].
+    # AWS_S3_FILE_OVERWRITE is intentionally left unset (defaults to True) so
+    # @2x thumbnails overwrite cleanly while STORAGES["default"] sets False.
+    AWS_S3_CUSTOM_DOMAIN = _custom_domain
+    AWS_QUERYSTRING_AUTH = False
+    MEDIA_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/"
+    _s3_options = {
+        "bucket_name": AWS_STORAGE_BUCKET_NAME,
+        "custom_domain": AWS_S3_CUSTOM_DOMAIN,
+        "querystring_auth": AWS_QUERYSTRING_AUTH,
+        "file_overwrite": False,
+    }
+    if AWS_S3_REGION_NAME:
+        _s3_options["region_name"] = AWS_S3_REGION_NAME
+    _default_storage = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": _s3_options,
+    }
+else:
+    MEDIA_URL = f"https://media.{DOMAIN_NAME}/"
+    _default_storage = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
-    },
+    }
+
+STORAGES = {
+    "default": _default_storage,
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
     },
 }
+
+THUMBNAIL_STORAGE = STORAGES["default"]["BACKEND"]
 
 STATIC_ROOT = DATA_DIR / "static"
 
