@@ -40,6 +40,24 @@ class TestIndex(ReleaseMixin, TestCase):
             with self.subTest(name=name):
                 self.assertContains(response, 'href="%s"' % django_hosts_reverse(name))
 
+    @patch("fundraising.templatetags.fundraising_extras.GOAL_AMOUNT", 123456)
+    def test_footnote_explains_running_total_and_goal(self):
+        response = self.client.get(reverse("fundraising:index"))
+        # The Leaders level is explained further down the page, so the footnote
+        # doesn't repeat it.
+        self.assertNotContains(response, "Your logo will be visible below")
+        self.assertNotContains(response, "are listed under Leaders")
+        self.assertContains(
+            response,
+            "The running total includes donations made through this website and "
+            "paid corporate memberships.",
+        )
+        self.assertContains(
+            response,
+            "The $123,456 goal is a funding level set to provide financial "
+            "sustainability to the project.",
+        )
+
 
 class TestSponsor(ReleaseMixin, TestCase):
     def test_sponsor_page(self):
